@@ -6,11 +6,12 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex, nofollow">
 <title>街區模擬（試用）</title>
+<link rel="icon" href="data:,">
 <style>
 :root { --plate: #0b5d45; --ink: #1c211f; --ink-2: #56605b; --line: #d5dcd8; --plane: #eff2f0; --paper: #fff; --warn-bg: #fff3d1; --warn-line: #d99a00; --warn-ink: #4f3a00; --stop: #a3261d; --sun: #f0a500; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; }
-body { display: grid; grid-template-columns: minmax(0, 1fr) 372px; color: var(--ink); background: var(--plane); font: 16px/1.6 "Microsoft JhengHei UI", "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif; }
+body { display: grid; grid-template-columns: minmax(0, 1fr) clamp(372px, 31vw, 460px); color: var(--ink); background: var(--plane); font: 16px/1.6 "Microsoft JhengHei UI", "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif; }
 #map { position: relative; height: 100vh; background: #cfd8d4; }
 gmp-map-3d { display: block; width: 100%; height: 100%; }
 #busy { position: absolute; left: 50%; top: 50%; z-index: 3; transform: translate(-50%, -50%); width: max-content; max-width: 86%; padding: 8px 20px; text-align: center; font-weight: 700; background: rgba(255, 255, 255, .94); border-radius: 6px; box-shadow: 0 2px 10px rgba(0, 0, 0, .3); }
@@ -111,6 +112,14 @@ input[type="range"] { width: 100%; margin-top: 8px; accent-color: var(--plate); 
 .grid tr.go { cursor: pointer; }
 .grid tr.go td:nth-child(2) { color: var(--plate); text-decoration: underline; }
 .grid td.k { width: 6em; color: var(--ink-2); }
+.deals { margin-top: 8px; }
+.deal { display: block; width: 100%; padding: 8px 2px; text-align: left; font-size: 15px; line-height: 1.5; color: var(--ink); background: none; border: 0; border-bottom: 1px solid var(--line); }
+.deal > div { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.deal b { font-size: 16.5px; line-height: 1.4; }
+.deal div span { flex: none; font-size: 13.5px; color: var(--ink-2); }
+.deal > span { display: block; }
+button.deal > span { color: var(--plate); text-decoration: underline; }
+.deal small { display: block; font-size: 13.5px; color: var(--ink-2); }
 .stat { margin-top: 8px; padding: 8px 10px; background: #f5f7f5; border: 1px solid var(--line); }
 .stat b { display: block; font-size: 18px; }
 .stat small { display: block; font-size: 13px; color: var(--ink-2); }
@@ -119,9 +128,12 @@ input[type="range"] { width: 100%; margin-top: 8px; accent-color: var(--plate); 
 #sv { position: absolute; inset: 0; z-index: 7; display: flex; flex-direction: column; background: #222; }
 #sv iframe { flex: 1; width: 100%; border: 0; }
 #sv .sv-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 8px 6px 14px; color: #fff; background: var(--plate); }
+#sv .sv-bar b { display: block; line-height: 1.35; }
+#sv .sv-bar small { display: block; font-size: 13px; line-height: 1.4; }
 #sv .sv-bar button { flex: none; padding: 5px 16px; font-weight: 700; color: var(--plate); background: #fff; border: 0; border-radius: 4px; }
 .note { margin-top: 14px; font-size: 13.5px; color: var(--ink-2); }
 [hidden] { display: none !important; }
+@media (min-width: 901px) { #card { left: 50%; right: auto; bottom: 62px; width: 360px; transform: translateX(-50%); } }
 @media (max-width: 900px) {
   /* 手機：圖固定在上面，下面的設定往上捲的時候圖不會跑掉，點什麼都看得到變化 */
   html, body { height: auto; }
@@ -152,7 +164,7 @@ input[type="range"] { width: 100%; margin-top: 8px; accent-color: var(--plate); 
   <p id="when" hidden></p>
   <div id="tip" hidden></div>
   <div id="card" hidden></div>
-  <div id="sv" hidden><div class="sv-bar"><b id="sv-name"></b><button type="button" id="sv-back">回到 3D</button></div><iframe id="sv-frame" title="街景" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+  <div id="sv" hidden><div class="sv-bar"><div><b id="sv-name"></b><small id="sv-sub"></small></div><button type="button" id="sv-back">回到 3D</button></div><iframe id="sv-frame" title="街景" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
 </div>
 <aside>
   <span class="tag">試用版｜內部看，不能截圖放廣告</span>
@@ -373,12 +385,15 @@ function showTip(info) {
   $('map').style.cursor = 'pointer';
   placeTip();
 }
-function hideTip() {
-  $('card').hidden = true;
+/* 滑鼠移開只收掉跟著滑鼠的那一塊；點出來的卡片要留著，不然來不及按「看街景」 */
+function hideHover() {
   $('tip').hidden = true;
   $('map').style.cursor = '';
 }
-/* 街景：找離那個點近的官方街景車拍攝點，鏡頭轉向那間店，用 Google 地圖開（試用金鑰不能把街景放在這一頁裡） */
+function hideTip() {
+  $('card').hidden = true;
+  hideHover();
+}
 function keep() {
   const c = map.center;
   const saved = { ...st, shops: [...on.shops], cam: { center: { lat: c.lat, lng: c.lng, altitude: c.altitude }, tilt: map.tilt, range: map.range, heading: map.heading } };
@@ -397,18 +412,22 @@ async function findPano(pos) {
 }
 /* 街景直接換在圖的位置，下面的資料還在；按「回到 3D」就回來。金鑰只准在正式的網址用，本機測試時改開 Google 地圖 */
 const INSIDE = () => meta.embed && window.location.hostname.endsWith('github.io');
-async function street(pos, name) {
+let svTurn = 0;
+async function street(pos, name, small) {
   hideTip();
   if (pop) { pop.remove(); pop = null; }
   if (!INSIDE()) { keep(); window.open(plainStreet(pos), '_blank'); return; }
-  $('sv-name').textContent = name || cur().title;
+  const turn = ++svTurn;
+  $('sv-name').textContent = name;
+  $('sv-sub').textContent = small || '';
   $('sv-frame').src = 'about:blank';
   $('sv').hidden = false;
   const p = await findPano(pos);
+  if (turn !== svTurn) { return; }                                                 /* 等的時候又點了別的，或已經回到 3D */
   const where = p ? `pano=${encodeURIComponent(p.id)}&heading=${p.deg}` : `location=${pos.lat},${pos.lng}`;
   $('sv-frame').src = `https://www.google.com/maps/embed/v1/streetview?key=${encodeURIComponent(meta.embed)}&${where}&pitch=5&fov=90&language=zh-TW`;
 }
-function closeStreet() { $('sv').hidden = true; $('sv-frame').src = 'about:blank'; }
+function closeStreet() { svTurn += 1; $('sv').hidden = true; $('sv-frame').src = 'about:blank'; }
 /* ---- 店面卡的資料：一塊一塊排出來 ---- */
 function node(tag, cls, text) { const e = document.createElement(tag); if (cls) { e.className = cls; } if (text !== undefined && text !== null) { e.textContent = text; } return e; }
 function gridOf(cols, rows, cap, onRow) {
@@ -427,9 +446,44 @@ function gridOf(cols, rows, cap, onRow) {
   wrap.append(t);
   return wrap;
 }
+/* 欄位多的表改成一筆一塊：重點放大、日期或距離放右邊，手機不用左右捲。太長的先列 10 筆 */
+const LEAD = ['每坪月租', '單價', '名稱', '站名', '規模'];
+const SIDE = ['訂約年月', '日期', '訂約日', '距離', '設立年月', '核發年月'];
+const WORD = { 月租: '月租 ', 總價: '總價 ', 租期: '租期 ', 當時登記的行業: '當時登記的行業：', 設立年月: '設立 ', 核發年月: '核發 ' };
+function listOf(b, hitOf) {
+  const lead = LEAD.find((c) => b.columns.includes(c));
+  const side = SIDE.find((c) => b.columns.includes(c));
+  const rest = b.columns.filter((c) => c !== lead && c !== side && c !== '位置');
+  const box = node('div', 'deals');
+  if (b.caption) { box.append(node('p', 'sub', b.caption)); }
+  const all = b.rows.map((r) => {
+    const get = (c) => r[b.columns.indexOf(c)];
+    const hit = hitOf(r);
+    const d = node(hit ? 'button' : 'div', 'deal');
+    const top = node('div');
+    top.append(node('b', '', lead === '每坪月租' ? `每坪 ${get(lead)}` : get(lead)), node('span', '', get(side)));
+    d.append(top);
+    if (b.columns.includes('位置')) { d.append(node('span', '', get('位置'))); }
+    const more = rest.map((c) => [c, get(c)]).filter(([, v]) => v && v !== '—').map(([c, v]) => `${WORD[c] || ''}${v}`).join('｜');
+    if (more) { d.append(node('small', '', more)); }
+    if (hit) { d.type = 'button'; d.addEventListener('click', () => goRent(hit)); }
+    return d;
+  });
+  box.append(...all);
+  if (all.length > 12) {
+    all.slice(10).forEach((d) => { d.hidden = true; });
+    const go = node('button', 'wide', `看全部 ${all.length} 筆`);
+    go.type = 'button';
+    go.addEventListener('click', () => { all.forEach((d) => { d.hidden = false; }); go.remove(); });
+    box.append(go);
+  }
+  return box;
+}
+/* 店面卡原本的標題，換成這一頁用的 */
+const say = (t) => t.replace('「內部參考」', '「還沒完工的建設、都更」').replace('（看物件資料）', '（看下面「這個物件」）');
 function blockOf(b, card) {
   if (b.type === 'sub') { return node('h3', '', b.text); }
-  if (b.type === 'text') { return node('p', '', b.text); }
+  if (b.type === 'text') { return node('p', '', say(b.text)); }
   if (b.type === 'note') { return node('p', 'sub', b.text); }
   if (b.type === 'warn') { return node('p', 'rule', b.text); }
   if (b.type === 'kv') {
@@ -439,10 +493,8 @@ function blockOf(b, card) {
   }
   if (b.type === 'table') {
     const at4 = b.columns.indexOf('位置');
-    const w = gridOf(b.columns, b.rows, b.caption, (tr, r) => {
-      const hit = at4 >= 0 && card.rents.find((x) => r[at4].startsWith(x.door) && x.date === r[0] && r.includes(x.rent));
-      if (hit) { tr.className = 'go'; tr.addEventListener('click', () => goRent(hit)); }
-    });
+    const hitOf = (r) => at4 >= 0 && card.rents.find((x) => r[at4].startsWith(x.door) && x.date === r[0] && r.includes(x.rent));
+    const w = b.columns.length > 3 && b.columns.some((c) => LEAD.includes(c)) && !b.columns.includes('範圍') ? listOf(b, hitOf) : gridOf(b.columns, b.rows, b.caption);
     if (b.foot) { w.append(node('p', 'sub', b.foot)); }
     return w;
   }
@@ -467,7 +519,7 @@ function fillCard() {
   $('k-flow').textContent = '哪條路人比較多';
   if (!c) { return; }
   for (const t of c.tiles) { const b = node('div'); b.append(node('small', '', t.label), node('b', '', t.value), node('small', '', t.note)); $('tiles').append(b); }
-  for (const a of c.alerts) { $('alerts').append(node('li', '', a.text)); }
+  for (const a of c.alerts) { $('alerts').append(node('li', '', say(a.text))); }
   const spot = { comps: ['c-top', '附近租金和買賣', c.tiles[0] ? `每坪 ${c.tiles[0].value}` : ''], property: ['c-mid', '這個物件：分區、租約、登記的店', ''], area: ['c-mid', '這條路、這一區的行情', ''], must: ['c-mid', '開店限制、淹水、鄰避', ''], internal: ['c-end', '還沒完工的建設、都更', '不能寫進廣告'], sources: ['c-end', '店面卡的資料來源', ''] };
   for (const x of c.sections) {
     if (!spot[x.id]) { continue; }
@@ -483,6 +535,7 @@ function fillCard() {
 /* ---- 附近登記過的租約：每坪月租直接標在圖上 ---- */
 const RENT = { 店面一樓: '#b3261e', 辦公: '#1c5fd4', 廠辦: '#1c5fd4' };
 function rentInfo(r) { return { color: RENT[r.kind] || '#8a5a00', icon: '', head: `登記過的租約｜${r.kind}`, lines: [[`每坪 ${r.unit}`, `月租 ${r.rent}｜${r.ping}｜${r.floor}`], [r.door, `${r.date} 訂約`]] }; }
+const rentSub = (r) => `登記過的租約：每坪 ${r.unit}｜月租 ${r.rent}｜${r.ping}｜${r.floor}｜${r.date} 訂約`;
 function drawRents() {
   const c = cur().card;
   swap('rents', !st.rent || !c ? [] : c.rents.map((r) => {
@@ -494,8 +547,8 @@ function drawRents() {
     const t = document.createElement('template');
     t.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="24"><rect x="1" y="1" width="${w - 2}" height="22" rx="5" fill="${info.color}" stroke="#fff" stroke-width="2"/><text x="${w / 2}" y="16.8" font-size="14" font-weight="700" fill="#fff" text-anchor="middle" font-family="sans-serif">${text}</text></svg>`;
     el.append(t);
-    if (!TOUCH) { el.addEventListener('gmp-pointerover', () => showTip(info)); el.addEventListener('gmp-pointerout', hideTip); }
-    el.addEventListener('gmp-click', (ev) => { if (ev.stopPropagation) { ev.stopPropagation(); } dotAt = performance.now(); if (pop) { pop.remove(); pop = null; } showCard(info, pos, r.door); });
+    if (!TOUCH) { el.addEventListener('gmp-pointerover', () => showTip(info)); el.addEventListener('gmp-pointerout', hideHover); }
+    el.addEventListener('gmp-click', (ev) => { if (ev.stopPropagation) { ev.stopPropagation(); } dotAt = performance.now(); if (pop) { pop.remove(); pop = null; } if (TOUCH) { showCard(info, pos, r.door, rentSub(r)); } else { street(pos, r.door, rentSub(r)); } });
     return el;
   }));
 }
@@ -505,10 +558,11 @@ function goRent(r) {
   if (st.plan) { st.plan = false; drawSize(); }
   if (!st.rent) { st.rent = $('s-rent').checked = true; drawRents(); }
   map.flyCameraTo({ endCamera: { center: { ...pos, altitude: 15 }, tilt: 50, range: 260, heading: map.heading }, durationMillis: 900 });
-  showCard(rentInfo(r), pos, r.door);
+  showCard(rentInfo(r), pos, r.door, rentSub(r));
 }
 /* 手機：點一下圖示，下面跳出是哪一家，再按「看街景」 */
-function showCard(info, pos, name) {
+const shopSub = (info) => [info.head, info.lines[0][1], info.count > 1 ? `這個門牌一共 ${info.count} 家` : ''].filter(Boolean).join('｜');
+function showCard(info, pos, name, small) {
   const card = $('card');
   card.textContent = '';
   const kind = document.createElement('div');
@@ -523,15 +577,15 @@ function showCard(info, pos, name) {
   kind.append(shut);
   const box = document.createElement('div');
   box.className = 't-body';
-  for (const [name, small] of info.lines) {
+  for (const [title, note] of info.lines) {
     const b = document.createElement('b');
-    b.textContent = name;
+    b.textContent = title;
     box.append(b);
-    if (small) { const m = document.createElement('small'); m.textContent = small; box.append(m); }
+    if (note) { const m = document.createElement('small'); m.textContent = note; box.append(m); }
   }
   const link = node('a', '', '看街景');
   link.href = '#';
-  link.addEventListener('click', (e) => { e.preventDefault(); street(pos, name || info.lines[0][0]); });
+  link.addEventListener('click', (e) => { e.preventDefault(); street(pos, name || info.lines[0][0], small || shopSub(info)); });
   card.append(kind, box, link);
   card.hidden = false;
 }
@@ -543,7 +597,7 @@ function askStreet(pos) {
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.textContent = '看這裡的街景';
-  btn.addEventListener('click', () => street(pos));
+  btn.addEventListener('click', () => street(pos, '地圖上點的位置'));
   box.append(btn);
   pop = new lib.PopoverElement({ open: true, positionAnchor: { lat: pos.lat, lng: pos.lng, altitude: 2 }, altitudeMode: 'RELATIVE_TO_MESH' });
   pop.append(box);
@@ -559,13 +613,13 @@ function dot(pos, info, square) {
   el.dotName = info.label.length > 15 ? `${info.label.slice(0, 14)}…` : info.label;
   if (!TOUCH) {
     el.addEventListener('gmp-pointerover', () => showTip(info));
-    el.addEventListener('gmp-pointerout', hideTip);
+    el.addEventListener('gmp-pointerout', hideHover);
   }
   el.addEventListener('gmp-click', (ev) => {
     if (ev.stopPropagation) { ev.stopPropagation(); }
     dotAt = performance.now();
     if (pop) { pop.remove(); pop = null; }
-    if (TOUCH) { showCard(info, pos); } else { street(pos, info.lines[0][0]); }
+    if (TOUCH) { showCard(info, pos); } else { street(pos, info.lines[0][0], shopSub(info)); }
   });
   return el;
 }
@@ -611,7 +665,7 @@ function drawShops() {
     const lines = g.s.slice(0, 5).map((s) => [shortName(s[0]), `${s[1]}${s[2] ? `｜${s[2].replace('-', ' 年 ')} 月登記` : ''}`]);
     if (g.n > 5) { lines.push([`這個門牌一共 ${g.n} 家`, '']); }
     const first = g.s[0][0].startsWith('（') ? g.s[0][1] : shortName(g.s[0][0]);
-    return dot({ lat: g.at[0], lng: g.at[1] }, { color: DOT[g.c], icon: ICON[g.c], head: names.get(g.c), lines, label: g.n > 1 ? `${first} 等 ${g.n} 家` : first }, false);
+    return dot({ lat: g.at[0], lng: g.at[1] }, { color: DOT[g.c], icon: ICON[g.c], head: names.get(g.c), count: g.n, lines, label: g.n > 1 ? `${first} 等 ${g.n} 家` : first }, false);
   }));
 }
 function drawPlaces() {
@@ -907,7 +961,7 @@ window.startMap = async () => {
     mouse.y = e.clientY - r.top;
     if (!$('tip').hidden) { placeTip(); }
   });
-  if (!TOUCH) { $('map').addEventListener('pointerleave', hideTip); }
+  if (!TOUCH) { $('map').addEventListener('pointerleave', hideHover); }
   map.addEventListener('gmp-steadychange', (e) => { if (e.isSteady) { labels(); } });
   map.addEventListener('gmp-click', (ev) => { if (performance.now() - dotAt < 600) { return; } $('card').hidden = true; if (ev.position) { askStreet({ lat: ev.position.lat, lng: ev.position.lng }); } });
   $('when').hidden = false;
@@ -960,7 +1014,7 @@ window.startMap = async () => {
   $('v-top').addEventListener('click', () => leave('top'));
   $('v-street').addEventListener('click', () => {
     const d = cur();
-    street(at(d, d.facade ? d.facade.pt : [0, 0]));
+    street(at(d, d.facade ? d.facade.pt : [0, 0]), d.title, d.card ? d.card.line : '');
   });
   openAddress(true);
   window.setTimeout(opened, 9000);
