@@ -462,18 +462,23 @@ function swap(name, list) {
   for (const el of list) { map.append(el); }
   for (const el of old) { el.remove(); }
 }
-let sunLost = false;                                                                /* 影子這次沒下載到 */
+let sunNote = '';                                                                   /* 影子還沒畫出來的原因：正在下載、或下載不下來 */
+function noteSun(text) { if (sunNote !== text) { sunNote = text; words(); } }
 async function drawShadow() {
   if (!map) { return; }
   const d = cur();
-  if (!st.shadow) { swap('shadow', []); return; }
+  if (!st.shadow) { swap('shadow', []); noteSun(''); return; }
   const day = st.day;
-  if (!d.shadow[day]) { d.shadow[day] = load(`${st.i}_${day}`).then(unpack); }
-  let steps;
-  try { steps = await d.shadow[day]; } catch (e) { d.shadow[day] = null; }
-  if (cur() !== d || st.day !== day || !st.shadow) { return; }                     /* 等下載的時候又換了，就不畫 */
-  if (sunLost !== !steps) { sunLost = !steps; words(); }
-  if (!steps) { swap('shadow', []); return; }                                      /* 不要留著別天的影子 */
+  if (!d.steps[day]) {
+    swap('shadow', []);                                                             /* 不要留著別天的影子 */
+    noteSun('影子下載中…');
+    if (!d.shadow[day]) { d.shadow[day] = load(`${st.i}_${day}`).then(unpack); }
+    try { d.steps[day] = await d.shadow[day]; } catch (e) { d.shadow[day] = null; }
+    if (cur() !== d || st.day !== day || !st.shadow) { return; }                   /* 等下載的時候又換了，就不畫 */
+  }
+  const steps = d.steps[day];
+  noteSun(steps ? '' : '影子下載不下來');
+  if (!steps) { return; }
   swap('shadow', (steps[st.min] || []).map((rings) => {
     const el = new lib.Polygon3DElement({ altitudeMode: 'CLAMP_TO_GROUND', fillColor: SHADOW, strokeColor: 'rgba(0, 0, 0, 0)', strokeWidth: 0 });
     el.path = rings[0].map((p) => at(d, p));
@@ -811,13 +816,25 @@ const rentPick = (r) => ({ name: r.place || r.door, door: r.door, home: r.home ?
   brief: told([`月租 ${r.rent}`, floorOf(r).replace('，可能含地下或樓上', '').replace('，可能不只這些', ''), `${r.date} 訂約`]), rent: r });
 const salePick = (s) => ({ name: s.place || s.door, door: s.door, home: s.home ?? -1, pos: spotOf(s), sub: told([has(s.unit) && `單價 ${s.unit}`, `總價 ${s.total}`, s.ping, floorOf(s), `${s.date} 買賣`]),
   brief: told([`總價 ${s.total}`, s.floor, `${s.date} 買賣`]), sale: s });
-/* 這一棟蓋在哪一筆地上：[第幾種分區, 地號, 坪數, 是不是登記面積, 另外還蓋到幾筆] */
+/* 這一棟蓋在哪幾筆地上：on＝[地號, 坪數, 是不是登記面積, 占這一棟百分之幾]…，z＝[第幾種分區, 占百分之幾]…，占得多的在前 */
+const ping = (v) => `${v.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} 坪`;
 function landOf(h) {
-  if (!h || !h.l) { return null; }
-  const [zone, no, area, exact, more] = h.l;
-  const rows = (cur().zones || [])[zone] || [];
-  return { rows: [['地號', more ? `${no}（另外還蓋到 ${more} 筆）` : no], ...rows, ...(area ? [[exact ? '登記面積' : '土地面積', exact ? area : `約 ${area}（地籍圖量的）`]] : [])],
-    brief: told([rows.length && rows[0][1], area && `土地${exact ? '' : '約'} ${area}`]) };
+  if (!h || !h.on) { return null; }
+  const kinds = h.z.map(([i, part]) => ({ ...cur().land[i], part }));
+  const many = h.on.length > 1;
+  const all = h.on.every((v) => v[1]) ? h.on.reduce((sum, v) => sum + v[1], 0) : 0;
+  const size = ([, area, sure]) => (area ? `${sure ? '登記 ' : '約 '}${ping(area)}` : '');
+  const shown = h.on.length > 7 ? h.on.slice(0, 6) : h.on;
+  const rows = [
+    ...(kinds.length ? [['使用分區', kinds.map((z) => (kinds.length > 1 ? `${z.n} ${z.part}%` : z.n)).join('、')], ...kinds[0].rows] : []),
+    ...(many ? shown.map((v, i) => [`地號 ${i + 1}`, [v[0], size(v)].filter(Boolean).join('，')]) : [['地號', h.on[0][0]]]),
+    ...(shown.length < h.on.length ? [['其他地號', h.on.slice(6).map((v) => v[0]).join('、')]] : []),
+    ...(all ? [many ? ['合計', `約 ${ping(all)}`] : [h.on[0][2] ? '登記面積' : '土地面積', h.on[0][2] ? ping(all) : `約 ${ping(all)}（地籍圖量的）`]] : []),
+  ];
+  const names = kinds.map((z) => z.n);
+  return { rows, rules: kinds.map((z) => z.if).filter(Boolean),
+    notes: [kinds.length > 1 && '這一棟蓋的地不只一種分區，建蔽率、容積率寫的是面積占得多的那一種。', `地號是看這一棟蓋在哪${many ? '幾' : '一'}筆地上對出來的，買賣前核對謄本；建蔽率、容積率以都市計畫書為準。`].filter(Boolean),
+    brief: told([names.length > 2 ? `${names[0]}等 ${names.length} 種分區` : names.join('、'), many ? `蓋在 ${h.on.length} 筆地上${all ? `，共約 ${ping(all)}` : ''}` : all && `土地${h.on[0][2] ? '' : '約'} ${ping(all)}`]) };
 }
 const since = (ym) => (ym ? `${ym.replace('-', ' 年 ')} 月登記` : '');
 function shopPick(g, info) {
@@ -832,7 +849,7 @@ function placePick(it, label) {
 }
 function homePick(i) {
   const h = cur().homes[i];
-  return { name: h.a || '這一棟', door: h.a, home: i, pos: at(cur(), h.mid), sub: (landOf(h) || { brief: '' }).brief, bare: true };
+  return { name: h.a || '這一棟', door: h.a, home: i, pos: at(cur(), h.spot), sub: (landOf(h) || { brief: '' }).brief, bare: true };
 }
 function pick(p) {
   want = -1;
@@ -857,12 +874,45 @@ function within([x, y], ring) {
   }
   return yes;
 }
+/* L 形、凹字形的房子，正中間可能在外面（馬路或隔壁）：改用房子裡最寬的地方。mid 還是整棟的正中間，給鏡頭用 */
+function inside(ring, box, mid) {
+  if (within(mid, ring)) { return mid; }
+  const cuts = (v, k) => {                                                          /* 一條橫線（k＝1）或直線（k＝0）穿過外框的地方 */
+    const got = [];
+    ring.forEach((a, i) => { const b = ring[(i + 1) % ring.length]; if ((a[k] > v) !== (b[k] > v)) { got.push(a[1 - k] + (b[1 - k] - a[1 - k]) * (v - a[k]) / (b[k] - a[k])); } });
+    return got.sort((p, q) => p - q);
+  };
+  let best = [0, mid];
+  for (let n = 1; n < 24; n += 1) {
+    const y = box[1] + (box[3] - box[1]) * n / 24;
+    const xs = cuts(y, 1);
+    for (let i = 0; i + 1 < xs.length; i += 2) {
+      const x = (xs[i] + xs[i + 1]) / 2;
+      const ys = cuts(x, 0);
+      const up = Math.min(...ys.filter((v) => v > y)) - y;
+      const down = y - Math.max(...ys.filter((v) => v <= y));
+      const room = Math.min((xs[i + 1] - xs[i]) / 2, up, down);
+      if (room > best[0]) { best = [room, [x, y]]; }
+    }
+  }
+  return best[1];
+}
+/* 外框往房子裡面縮 0.9 公尺 */
+function inner(ring) {
+  return ring.map((q, i) => {
+    const way = [ring[(i + ring.length - 1) % ring.length], ring[(i + 1) % ring.length]].map((p) => { const n = Math.hypot(p[0] - q[0], p[1] - q[1]) || 1; return [(p[0] - q[0]) / n, (p[1] - q[1]) / n]; });
+    let v = [way[0][0] + way[1][0], way[0][1] + way[1][1]];
+    if (Math.hypot(v[0], v[1]) < 0.1) { v = [-way[1][1], way[1][0]]; }              /* 直直的邊上的一點 */
+    const n = 0.9 / Math.hypot(v[0], v[1]);
+    return [1, -1].map((k) => [q[0] + v[0] * n * k, q[1] + v[1] * n * k]).find((p) => within(p, ring)) || q;
+  });
+}
 /* 從這個方向、這個角度看過去，那一棟的屋頂有幾成沒被前面的樓擋住（0～1）。樓高用我們自己的每一棟資料 */
 function visible(h, heading, tilt) {
   const up = Math.tan((90 - tilt) * Math.PI / 180);
   const dx = -Math.sin(heading * Math.PI / 180);
   const dy = -Math.cos(heading * Math.PI / 180);                                    /* 從那一棟往鏡頭的方向 */
-  const spots = [h.mid, ...h.ring.map((q) => [h.mid[0] + (q[0] - h.mid[0]) * 0.8, h.mid[1] + (q[1] - h.mid[1]) * 0.8])];
+  const spots = [h.spot, ...h.ring.map((q) => [h.mid[0] + (q[0] - h.mid[0]) * 0.8, h.mid[1] + (q[1] - h.mid[1]) * 0.8])];
   const tall = cur().homes.filter((o) => o !== h && o.h > h.h + 1 && o.box[0] < h.mid[0] + 150 && o.box[2] > h.mid[0] - 150 && o.box[1] < h.mid[1] + 150 && o.box[3] > h.mid[1] - 150);
   let see = 0;
   for (const [x, y] of spots) {
@@ -926,7 +976,7 @@ function drawPick() {
     el.path = h.ring.map((q) => at(d, q, h.h + 2));
     /* 實際的屋頂常有加蓋，比登記的高，框會埋在裡面：再貼著真的屋頂畫一圈（往內縮一點，才不會掉到馬路上） */
     const top = new lib.Polyline3DElement({ altitudeMode: 'RELATIVE_TO_MESH', strokeColor: '#1463d8', outerColor: '#ffffff', outerWidth: 0.35, strokeWidth: 9, zIndex: 31, drawsOccludedSegments: true });
-    const edge = h.ring.map((q) => {
+    const edge = h.spot !== h.mid ? inner(h.ring).map((q) => at(d, q, 1)) : h.ring.map((q) => {
       const v = [q[0] - h.mid[0], q[1] - h.mid[1]];
       const k = Math.max(0.5, 1 - 0.9 / (Math.hypot(v[0], v[1]) || 1));
       return at(d, [h.mid[0] + v[0] * k, h.mid[1] + v[1] * k], 1);
@@ -934,7 +984,7 @@ function drawPick() {
     top.path = [...edge, edge[0]];
     all.push(el, top);
   }
-  const plate = new lib.MarkerElement({ position: h ? at(d, h.mid, 2) : { ...p.pos, altitude: 6 }, altitudeMode: 'RELATIVE_TO_MESH' });
+  const plate = new lib.MarkerElement({ position: h ? at(d, h.spot, 2) : { ...p.pos, altitude: 6 }, altitudeMode: 'RELATIVE_TO_MESH' });
   const name = p.name === p.door || dealOf(p) ? p.name.replace(/^..?.?區\s*/, '') : p.name;           /* 牌子不寫哪一區，門牌號碼才放得下 */
   const c = node('div', 'chip pick', name.length > 20 ? `${name.slice(0, 19)}…` : name);
   if (wordsOf(p)) { c.append(node('small', '', wordsOf(p))); }
@@ -1005,16 +1055,17 @@ const pickStreet = (p) => openStreet(p.pos, p.name, (PHONE.matches && p.brief) |
 /* 有沒有東西可以看：什麼都沒有的就不放「看這棟的資料」 */
 function worth(p) {
   const d = cur();
-  return Boolean((d.lots || {})[p.door] || dealOf(p) || p.shop || landOf(homeOf(p)) || (p.home >= 0 && [...(d.card ? d.card.rents : []), ...((d.card || {}).sales || [])].some((x) => x.home === p.home))
+  return Boolean(dealOf(p) || p.shop || landOf(homeOf(p)) || (p.home >= 0 && [...(d.card ? d.card.rents : []), ...((d.card || {}).sales || [])].some((x) => x.home === p.home))
     || (p.home >= 0 && d.shops.groups.some((g) => g.b === p.home)));
 }
-/* 看這棟的資料：附近成交過的門牌有整份的物件資料；其他的用手上有的排，沒有的就不列 */
-function lotPage(p) {
+/* 看這棟的資料：從租約、買賣點進來的，就是那個門牌整份的物件資料；點房子、點店家的，先講點到的這一棟，別的門牌只列在「登記過的」裡，寫清楚是哪一號，點了才看它的 */
+function lotPage(p, sub) {
   const h = homeOf(p);
-  return { t: 'lot', p, el: page(p.name, wordsOf(p), (box) => fillLot(box, p, h), 'lot') };
+  return { t: 'lot', p, sub, el: page(p.name, wordsOf(p), (box) => fillLot(box, p, h), 'lot') };
 }
-function deal(title, side, line, small) {
-  const d = node('div', 'deal');
+function deal(title, side, line, small, go) {
+  const d = node(go ? 'button' : 'div', 'deal');
+  if (go) { d.type = 'button'; d.addEventListener('click', go); }
   const top = node('div');
   top.append(node('b', '', title), node('span', '', side));
   d.append(top);
@@ -1022,15 +1073,30 @@ function deal(title, side, line, small) {
   if (small) { d.append(node('small', '', small)); }
   return d;
 }
+function facts(rows) {
+  const w = gridOf(null, rows);
+  w.querySelectorAll('td:first-child').forEach((td) => { td.className = 'k'; });
+  return w;
+}
+/* 這一棟的土地：卡片、資料頁都從這裡來，只有一種講法。said＝上面已經講過的提醒，不重複 */
+function landBlock(h, said = []) {
+  const land = landOf(h);
+  const box = node('div', 'land');
+  if (!land) { return box; }
+  box.append(facts(land.rows));
+  for (const t of land.rules) { if (!said.includes(t)) { box.append(node('p', 'rule', t)); } }
+  for (const t of land.notes) { box.append(node('p', 'sub', t)); }
+  return box;
+}
 function fillLot(box, p, h) {
   const d = cur();
   const c = d.card || { rents: [] };
   const lots = d.lots || {};
   const mine = (list, own) => (h ? (list || []).filter((x) => x.home === p.home) : own ? [own] : []);
-  const rents = mine(c.rents, p.rent);
-  const sales = mine(c.sales, p.sale);
-  const door = lots[p.door] ? p.door : ([...rents, ...sales].find((x) => lots[x.door]) || {}).door;
-  const lot = door && lots[door];
+  let rents = mine(c.rents, p.rent);
+  let sales = mine(c.sales, p.sale);
+  let shops = h ? d.shops.groups.filter((g) => g.b === p.home) : p.shop ? [p.shop] : [];
+  const lot = (dealOf(p) || (p.bare && [...rents, ...sales].some((x) => x.door === p.door))) && lots[p.door];
   box.append(node('span', 'tag', '試用版｜內部看，不能截圖放廣告'), node('p', 'lot-name', p.name));
   if (p.sub && !p.bare) { box.append(node('p', '', p.sub)); }
   const see = node('button', 'wide seen line p-only', '看街景');
@@ -1038,44 +1104,42 @@ function fillLot(box, p, h) {
   see.addEventListener('click', () => pickStreet(p));
   box.append(see);
   if (lot) {
-    if (door !== p.door) { box.append(node('h3', '', `${door} 的資料`)); }
     if (lot.line) { box.append(node('p', 'lead', lot.line)); }
     const ul = node('ul', 'alerts');
-    for (const a of lot.alerts || []) { ul.append(node('li', '', a.text)); }
+    const said = (lot.alerts || []).map((a) => a.text);
+    for (const t of said) { ul.append(node('li', '', t)); }
     box.append(ul);
-    for (const b of lot.blocks || []) { box.append(blockOf(b, c)); }
-    return;
+    for (const b of lot.blocks || []) { box.append(b.type === 'land' ? landBlock(h, said) : blockOf(b, c)); }
+    if (dealOf(p)) { return; }
+    const text = JSON.stringify(lot.blocks);                                        /* 點的是房子：同一棟別的門牌、上面沒列到的店接在後面 */
+    rents = rents.filter((x) => x.door !== p.door);
+    sales = sales.filter((x) => x.door !== p.door);
+    shops = shops.filter((g) => !g.s.some((s) => text.includes(s[0])));
+  } else {
+    const rows = h ? [['門牌', h.a && (h.n > 1 ? `${h.a}（這一棟一共 ${h.n} 個門牌）` : h.a)], ['樓層', h.f && `${h.f} 層樓`], ['完工', h.y && `${h.y} 年`]].filter((r) => r[1]) : [];
+    if (rows.length) { box.append(node('h3', '', '這一棟'), facts(rows)); }
+    if (landOf(h)) { box.append(node('h3', '', '土地'), landBlock(h)); }
   }
-  const rows = h ? [['門牌', h.a && (h.n > 1 ? `${h.a}（這一棟一共 ${h.n} 個門牌）` : h.a)], ['樓層', h.f && `${h.f} 層樓`], ['完工', h.y && `${h.y} 年`]].filter((r) => r[1]) : [];
-  if (rows.length) {
-    const w = gridOf(null, rows);
-    w.querySelectorAll('td:first-child').forEach((td) => { td.className = 'k'; });
-    box.append(node('h3', '', '這一棟'), w);
-  }
-  const land = landOf(h);
-  if (land) {
-    const w = gridOf(null, land.rows);
-    w.querySelectorAll('td:first-child').forEach((td) => { td.className = 'k'; });
-    box.append(node('h3', '', '土地'), w, node('p', 'sub', '地號是看這一棟蓋在哪一筆地上對出來的，買賣前核對謄本。'));
-  }
+  const more = lot ? '同一棟其他門牌' : '';
+  /* 那個門牌有整份資料的，點了再往裡面一頁 */
+  const goOf = (q) => (lots[q.door] ? () => nav([...stack.filter((e) => !e.sub), lotPage(q, true)]) : null);
   if (rents.length) {
-    box.append(node('h3', '', '登記過的租約'));
-    for (const r of rents) { box.append(deal(has(r.unit) ? `每坪 ${r.unit}` : `月租 ${r.rent}`, `${r.date} 訂約`, r.place || r.door, told([`月租 ${r.rent}`, r.ping, floorOf(r)]))); }
+    box.append(node('h3', '', `${more}登記過的租約`));
+    for (const r of rents) { box.append(deal(has(r.unit) ? `每坪 ${r.unit}` : `月租 ${r.rent}`, `${r.date} 訂約`, r.place || r.door, told([`月租 ${r.rent}`, r.ping, floorOf(r)]), goOf(rentPick(r)))); }
   }
   if (sales.length) {
-    box.append(node('h3', '', '登記過的買賣'));
-    for (const s of sales) { box.append(deal(has(s.unit) ? s.unit : `總價 ${s.total}`, s.date, s.place || s.door, told([`總價 ${s.total}`, s.ping, floorOf(s), s.use]))); }
+    box.append(node('h3', '', `${more}登記過的買賣`));
+    for (const s of sales) { box.append(deal(has(s.unit) ? s.unit : `總價 ${s.total}`, s.date, s.place || s.door, told([`總價 ${s.total}`, s.ping, floorOf(s), s.use]), goOf(salePick(s)))); }
   }
-  const shops = h ? d.shops.groups.filter((g) => g.b === p.home) : p.shop ? [p.shop] : [];
   if (shops.length) {
-    box.append(node('h3', '', '一樓登記的店'));
+    box.append(node('h3', '', lot ? '這一棟其他一樓登記的店' : '一樓登記的店'));
     for (const g of shops) {
       for (const s of g.s) { box.append(deal(shortName(s[0]), s[1], '', since(s[2]))); }
       if (g.n > g.s.length) { box.append(node('p', 'sub', `這個門牌一共登記 ${g.n} 家，這裡列 ${g.s.length} 家。`)); }
     }
     box.append(node('p', 'sub', '登記在那裡不代表現在有開。'));
   }
-  if (h && !rents.length && !sales.length && !shops.length) { box.append(node('p', 'sub', '附近租金、買賣的清單和一樓登記的店裡，都沒有這一棟。')); }
+  if (h && !lot && !rents.length && !sales.length && !shops.length) { box.append(node('p', 'sub', '附近租金、買賣的清單和一樓登記的店裡，都沒有這一棟。')); }
 }
 
 /* ---- 店面卡的資料：一塊一塊排出來 ---- */
@@ -1138,9 +1202,7 @@ function blockOf(b, card) {
   if (b.type === 'note') { return node('p', 'sub', b.text); }
   if (b.type === 'warn') { return node('p', 'rule', b.text); }
   if (b.type === 'kv') {
-    const w = gridOf(null, b.rows.map((r) => [r.k, r.note ? `${r.v}（${r.note}）` : r.v]));
-    w.querySelectorAll('td:first-child').forEach((td) => { td.className = 'k'; });
-    return w;
+    return facts(b.rows.map((r) => [r.k, r.note ? `${r.v}（${r.note}）` : r.v]));
   }
   if (b.type === 'table') {
     const at4 = b.columns.indexOf('位置');
@@ -1192,6 +1254,7 @@ function lookButton(box, key) {
   const b = node('button', 'wide seen', '在圖上看');
   b.type = 'button';
   b.addEventListener('click', () => {
+    if (st.plan && key !== 'size') { st.plan = false; planAt = 0; drawSize(); aim(camera('front')); }      /* 剛剛在看尺寸：房子先放回來，店家和租金才會出來 */
     if (key === 'sun') { st.shadow = true; drawShadow(); }
     if (key === 'flow') { st.heat = true; drawHeat(); }
     if (key === 'shops' && !on.shops.size && !on.places.size) { const most = $('layers').querySelector('button'); if (most) { most.click(); } }
@@ -1240,7 +1303,7 @@ function nearBody(box) {
     box.append($('ctl-shops'), node('p', 'note', TOUCH ? '點圖上的圖示就跳到那一棟；兩指放大以後店名會自己出來。' : '滑鼠滑過圖上的圖示就跳出是哪一家，點一下就跳到那一棟；放大以後店名會自己出來。'));
   }
   if (around) { around.blocks.forEach((b) => box.append(blockOf(b, cur().card))); } else { box.append(node('p', '', $('shop-lead').textContent)); }
-  box.append(node('p', 'sub', '圖上圓形的是登記在一樓的店，名稱是登記名稱，登記在那裡不代表現在有開。有底色的數字是附近登記過的每坪月租：紅色是一樓店面，藍色是辦公，咖啡色是樓上、整棟或沒寫樓層的店面。'));
+  box.append(node('p', 'sub', '圖上圓形的是登記在一樓的店，名稱是登記名稱，登記在那裡不代表現在有開。有底色的數字是附近登記過的每坪月租：紅色是只租一樓的店面，藍色是辦公，咖啡色是樓上、好幾層一起租或沒寫樓層的店面。'));
 }
 function sunBody(box) {
   const d = cur();
@@ -1310,7 +1373,9 @@ function fillCard() {
 }
 /* ---- 附近登記過的租約：每坪月租直接標在圖上 ---- */
 const RENT = { 店面一樓: '#b3261e', 辦公: '#1c5fd4', 廠辦: '#1c5fd4' };
-const rentInfo = (r) => ({ color: RENT[r.kind] || '#8a5a00', icon: '', head: `登記過的租約｜${r.kind}`, lines: [[`每坪 ${r.unit}`, `月租 ${r.rent}｜${r.ping}｜${r.floor}`], [r.door, `${r.date} 訂約`]] });
+/* 登記歸在一樓店面、可是連樓上一起租的，每坪會低很多，不能跟只租一樓的同一個顏色 */
+const floorsUp = (r) => r.kind === '店面一樓' && (r.floor || '').includes('、');
+const rentInfo = (r) => ({ color: (!floorsUp(r) && RENT[r.kind]) || '#8a5a00', icon: '', head: `登記過的租約｜${floorsUp(r) ? `店面，${r.floor.replace(/層/g, '樓')}一起租` : r.kind}`, lines: [[`每坪 ${r.unit}`, `月租 ${r.rent}｜${r.ping}｜${r.floor}`], [r.door, `${r.date} 訂約`]] });
 /* 圖上的標記：滑過去跳出是什麼，點下去就選那一棟 */
 function touchable(el, info, target) {
   if (!TOUCH) {
@@ -1667,9 +1732,9 @@ function words() {
   $('when').textContent = `${preset.label} ${clockText(st.min)}`;
   const now = $('now');
   now.textContent = '';
-  if (sunLost) {
-    $('when').textContent = '影子下載不下來';
-    now.textContent = '影子下載不下來，請再點一次日期。';
+  if (sunNote) {
+    $('when').textContent = sunNote;
+    now.textContent = sunNote.endsWith('…') ? sunNote : `${sunNote}，請再點一次日期。`;
     return;
   }
   if (!up) {
@@ -1739,7 +1804,7 @@ async function choose(i, note) {
   st.i = i;
   st.plan = false;
   planAt = 0;
-  sunLost = false;
+  sunNote = '';
   placesTurn += 1;
   on.places.clear();
   ASIDE.y = 0;
@@ -1823,7 +1888,7 @@ window.startMap = async () => {
 function wire() {
   addressButtons($('addr'), null);
   const short = { equinox: '春秋分' };
-  seg('days', cur().presets.map((p) => ({ key: p.key, label: short[p.key] || p.label, small: `${Number(p.date.slice(5, 7))}/${Number(p.date.slice(8))}` })), 'day', () => { sunLost = false; words(); drawShadow(); });
+  seg('days', cur().presets.map((p) => ({ key: p.key, label: short[p.key] || p.label, small: `${Number(p.date.slice(5, 7))}/${Number(p.date.slice(8))}` })), 'day', () => { sunNote = ''; words(); drawShadow(); });
   seg('bands', cur().bands.map((b) => ({ key: b.key, label: b.label.split('（')[0], small: (b.label.split('（')[1] || '').replace('）', '') })), 'band', () => { st.heat = true; drawHeat(); lamps(); });
   $('time').value = String(st.min);
   $('time').addEventListener('input', (e) => {
@@ -1873,7 +1938,7 @@ function bring(i) {
 }
 const TODAY = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);           /* 臺灣的日期 */
 async function unwrap(i) {
-  const d = { ...(await load(String(i))), shadow: {} };
+  const d = { ...(await load(String(i))), shadow: {}, steps: {} };
   d.presets = d.presets.filter((p) => p.key !== 'today' || p.date === TODAY);          /* 「今天」是做資料那天，過了就不放 */
   if (!d.presets.some((p) => p.key === st.day)) { st.day = 'winter'; }
   d.homes = (d.homes || []).map((h) => {
@@ -1881,7 +1946,8 @@ async function unwrap(i) {
     const xs = ring.map((p) => p[0]);
     const ys = ring.map((p) => p[1]);
     const box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
-    return { ...h, ring, box, mid: [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2] };
+    const mid = [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2];
+    return { ...h, ring, box, mid, spot: inside(ring, box, mid) };
   });
   SAMPLES[i] = d;
 }
@@ -1892,12 +1958,19 @@ function gate(e) {
   button.disabled = false;
   button.textContent = '打開';
   if (!e) { return; }
+  $('gate-form').hidden = Boolean(e.old);
+  if (e.old) {
+    $('gate-msg').textContent = `這${PHONE.matches ? '支手機' : '個瀏覽器'}太舊，打不開`;
+    $('gate-sub').textContent = PHONE.matches ? '請先更新手機系統，或換一支、用電腦開' : '請更新瀏覽器，或改用新版的 Chrome';
+    return;
+  }
   $('gate-msg').textContent = e.offline ? '網路不通，請再試一次' : codeFrom ? '通行碼不對，請再確認' : '請用完整的連結打開';
   $('gate-sub').textContent = e.offline && code ? '網路好了再按「打開」' : codeFrom === 'link' ? '請用完整的連結，或把通行碼貼在這裡' : '或把通行碼貼在這裡';
 }
 let startTurn = 0;
 async function start() {
   const turn = ++startTurn;
+  if (!window.DecompressionStream || !window.crypto || !crypto.subtle) { gate({ old: true }); return; }      /* 不是通行碼的問題，要講清楚 */
   let got;
   try { got = await load('meta'); } catch (e) {
     if (turn === startTurn) { gate(e); }
