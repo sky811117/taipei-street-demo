@@ -1839,7 +1839,7 @@ function turnTo(s, door) {
       Object.assign(t, { full: undefined, side: undefined, how: 'road' }, same, { more: [{ dir, road: r, w, f, full, side, how }, ...s.more.filter((q) => q !== same)] });
       if (t.p) { t.p = laid(t).y1; }                                                 /* 從這一面往裡面，最深的地方 */
     }
-    if (m[2] && t.road.endsWith('的巷子')) { t.road = key; }
+    if ((s.miss_more || '').split('、').includes(key)) { t.miss = key; } else if (m[2] && t.road.endsWith('的巷子')) { t.road = key; }
     s.turns[key] = t;
   }
   return s.turns[key];
@@ -1875,9 +1875,9 @@ function sizeMore(s, h) {
   const part = s.side > s.w + 0.5;                                                   /* 這一邊只有一段看得出來臨路 */
   const more = (s.more || []).map((f) => `${f.dir}側${f.road ? `（${f.road}）` : ''}約 ${m1(f.w)} 公尺${f.cut ? '的路口轉角' : ''}`).join('、');
   return [h && !h.t && h.w && '這是整筆地的尺寸，這一棟只占其中一部分。', s.w && `門面朝${s.dir}${s.road ? `，臨${s.road}` : ''}${more ? `；${more}也臨路` : ''}。`,
-    cut && `在路口，轉角切掉一塊，${inner > s.w ? `門面只剩 ${m1(s.w)} 公尺，裡面約 ${m1(inner)} 公尺寬` : `切掉以前面寬約 ${m1(s.full)} 公尺`}。`,
-    !cut && !part && inner > s.w && `路邊那一段比較窄，裡面約 ${m1(inner)} 公尺寬。`, inner > 0 && inner < s.w && `裡面比門面窄，大部分約 ${m1(inner)} 公尺寬。`,
-    s.miss && `門牌寫的${s.miss}，圖上沒認出是哪一邊，要到現場看。`, s.part && `圖上確定臨路的是其中 ${m1(s.part)} 公尺，其餘要到現場看。`,
+    s.straight && `在路口，轉角切掉一塊，筆直的門面只剩 ${m1(s.straight)} 公尺，寬度是連轉角一起算的。`, !s.straight && cut && `在路口，轉角切掉一塊，${inner > s.w ? `門面只剩 ${m1(s.w)} 公尺，裡面約 ${m1(inner)} 公尺寬` : `切掉以前面寬約 ${m1(s.full)} 公尺`}。`,
+    !cut && !s.straight && !part && inner > s.w && `路邊那一段比較窄，裡面約 ${m1(inner)} 公尺寬。`, inner > 0 && inner < s.w && `裡面比門面窄，大部分約 ${m1(inner)} 公尺寬。`,
+    s.miss && `門牌寫的${s.miss}，圖上沒認出是哪一邊，要到現場看。`,
     part && `這一邊全長約 ${m1(s.side)} 公尺，看得出來臨路的是其中 ${m1(s.w)} 公尺。`,
     deep && (deep.len < s.p * 0.9 ? `地不方正，最深的地方約 ${m1(s.p)} 公尺。` : deep.part < 0.7 ? '地不方正，有一部分沒有這麼深。' : ''), s.w && !deep && '地不方正，寫不出一個深度，所以寫外框的短邊和長邊。',
     { strip: '跟路之間隔一條窄地。', maybe: '臨的是不是路，要現場確認。', none: '圖上看不出臨哪一條路。' }[s.how], s.n > 1 && `這一棟蓋在 ${s.n} 筆地上，合起來量的。`, s.note].filter(Boolean);
@@ -1886,9 +1886,10 @@ function sizeMore(s, h) {
 function stripMore(s, h) {
   const out = [];
   const add = (t, tall) => { if (t) { out.push(node('i', tall ? 'tall' : '', t)); } };
-  for (const t of sizeMore(s, h)) {
+  for (const long of sizeMore(s, h)) {
+    const t = long.replace(/^門牌寫的.+?，圖上沒認出是哪一邊，要到現場看/, '圖上沒認出門牌那條路');
     const m = /^(門面朝[^；]*)(；.*)?。$/.exec(t);
-    if (m) { add(m[1]); add(m[2], true); add('。'); } else if (t === s.note) { const at1 = t.indexOf('，') + 1; add(t.slice(0, at1), true); add(t.slice(at1)); } else { add(t, !/^(這是整筆地|臨的是不是路|圖上看不出|門牌寫的|圖上確定)/.test(t)); }
+    if (m) { add(m[1]); add(m[2], true); add('。'); } else if (t === s.note) { const at1 = t.indexOf('，') + 1; add(t.slice(0, at1), true); add(t.slice(at1)); } else { add(t, !/^(這是整筆地|臨的是不是路|圖上看不出|圖上沒認出)/.test(t)); }
   }
   add(MEASURED);
   return out;
@@ -1977,8 +1978,27 @@ function deepOf(s) {
   const len = part((v) => v >= s.p * 0.88) >= 0.5 && Math.max(...runs) >= s.p * 0.94 ? s.p : part((v) => Math.abs(v - mid) <= mid * 0.12) >= 0.5 ? mid : 0;
   const inner = len && innerOf(s, len);
   if (!len || len < s.p * 0.65 || Math.max(s.w, inner) * len < areaOf(s) * 0.6 || s.w * len > areaOf(s) * 1.6) { return null; }      /* 後面還深很多、乘起來跟真的面積差很多的（L 形、三角形）：寫一個面寬、一個深度會誤會 */
-  let at1 = -1;                                                                      /* 畫在離門面中間最近、剛好那麼深的地方；都比較深就畫到那個數字為止 */
-  for (const most of [1.06, 99]) { for (let k = 0; k <= 40 && at1 < 0; k += 1) { const i = 20 + (k % 2 ? 1 : -1) * Math.ceil(k / 2); if (runs[i] >= len * 0.94 && runs[i] <= len * most) { at1 = i; } } }
+  const off = (i) => {                                                               /* 畫在第 i 個位置的話，離左右的地界線最近幾公尺 */
+    const [x, y] = starts[i];
+    const end = Math.min(runs[i], len);
+    let least = 99;
+    for (const r of l.rings) {
+      r.forEach((a, j) => {
+        const b = r[(j + 1) % r.length];
+        const lo = Math.max(y + end * 0.1, Math.min(a[1], b[1]));
+        const hi = Math.min(y + end * 0.9, Math.max(a[1], b[1]));
+        if (hi - lo < end * 0.15) { return; }                                        /* 橫的線不算 */
+        for (const v of [lo, (lo + hi) / 2, hi]) { least = Math.min(least, Math.abs(a[0] + (b[0] - a[0]) * (v - a[1]) / (b[1] - a[1]) - x - (v - y) * dx / dy)); }
+      });
+    }
+    return least;
+  };
+  let at1 = -1;                                                                      /* 畫在離門面中間最近、剛好那麼深、不貼著地界線的地方；都比較深就畫到那個數字為止 */
+  for (const most of [1.06, 99]) {
+    const fit = Array.from({ length: 41 }, (_, k) => 20 + (k % 2 ? 1 : -1) * Math.ceil(k / 2)).filter((i) => runs[i] >= len * 0.94 && runs[i] <= len * most).map((i) => [i, off(i)]);
+    const room = Math.min(1.8, Math.max(0, ...fit.map((q) => q[1])) - 0.01);
+    if (at1 < 0 && fit.length) { at1 = fit.find((q) => q[1] >= room)[0]; }
+  }
   if (at1 < 0) { at1 = runs.indexOf(Math.max(...runs)); }
   const q = starts[at1];
   const end = runs[at1] > len * 1.06 ? len : runs[at1];
