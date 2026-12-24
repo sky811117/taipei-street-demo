@@ -39,6 +39,13 @@ gmp-map-3d { display: block; width: 100%; height: 100%; }
 .flag.loose i { display: none; }
 .chip.me small, .chip.pick small { display: block; font-size: 14px; }
 .chip.deep { color: #fff; background: #1c211f; border-color: #fff; font-size: 16px; }
+.chip.front { text-align: center; }
+.strip-who { display: none; font-style: normal; }
+#strip-more i { font-style: normal; }
+.chip.front small { display: block; font-size: 13px; font-weight: 400; line-height: 1.3; }
+/* 尺寸圖：照地籍圖畫的，門面在下面 */
+.lot-plan { display: block; margin: 10px auto 2px; max-width: 100%; }
+.lot-plan text { font-family: inherit; font-weight: 700; paint-order: stroke; stroke: #fff; stroke-width: 5px; stroke-linejoin: round; }
 /* ---- 選到的那一棟：卡片 ---- */
 #card { position: relative; background: #fff; }
 #card .who { display: block; width: 100%; padding: 0; text-align: left; background: none; border: 0; }
@@ -148,26 +155,69 @@ button.deal > span { color: var(--plate); text-decoration: underline; }
 .top small { font-size: 14px; line-height: 1.4; }
 #sv { display: flex; flex-direction: column; background: #222; }
 #sv iframe { flex: 1; width: 100%; min-height: 0; border: 0; }
-/* ---- 電腦：左邊圖、右邊資料 ---- */
+/* ---- 圖下面那一條（店家、尺寸、影子、人流） ---- */
+#strip { position: relative; border-top: 4px solid var(--plate); }
+.strip-top { display: flex; align-items: center; justify-content: space-between; height: 40px; margin: -4px -6px 2px 0; }
+.strip-top b { overflow: hidden; font-size: 16px; text-overflow: ellipsis; white-space: nowrap; }
+#strip .chips { margin-top: 8px; font-size: 15px; }
+#strip .chips i { flex: 1; }
+#strip .rule { margin-top: 6px; padding: 0; font-size: 15px; color: var(--ink-2); font-weight: 400; background: none; border: 0; }
+.kinds { display: flex; align-items: center; gap: 8px; }
+.kinds .layers { margin: 0; }
+.kinds .sub { flex: none; margin: 0; font-size: 15px; }
+#ctl-shops .lead { margin: 6px 0 0; font-size: 15px; font-weight: 400; line-height: 1.45; }
+.sun-row { display: flex; align-items: center; gap: 12px; }
+.sun-row .clock { flex: none; margin: 0; width: 6.2em; font-size: 18px; }
+.sun-row input { min-width: 0; }
+#strip .now { min-height: 1.45em; line-height: 1.45; }
+/* 影子那一條最高：標題拿掉，× 放在日期右邊，圖才夠大 */
+#strip[data-key="sun"] .strip-top { position: absolute; right: 4px; top: 6px; margin: 0; }
+#strip[data-key="sun"] .strip-top b { display: none; }
+#strip[data-key="sun"] #days { margin-right: 36px; }
+/* ---- 電腦：左邊圖，右邊一大塊資料（兩欄卡片），街景放在資料上面 ---- */
 @media (min-width: 900.99px) and (min-height: 500.99px) {
-  body { display: grid; grid-template-columns: minmax(0, 1fr) clamp(372px, 31vw, 460px); grid-template-rows: 100vh; overflow: hidden; }
+  body { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 42fr) minmax(0, 58fr); height: 100vh; overflow: hidden; }
   .p-only { display: none !important; }
-  #stage, #sv { position: relative; grid-area: 1 / 1; height: 100vh; min-width: 0; }
-  #sv { z-index: 7; }
-  #map { height: 100%; }
-  #foot { position: absolute; left: 50%; bottom: 62px; z-index: 6; width: 384px; max-width: calc(100% - 24px); transform: translateX(-50%); }
-  #card { padding: 10px 14px 14px; border-top: 5px solid var(--pick); border-radius: 10px; box-shadow: 0 4px 20px rgba(0, 0, 0, .5); }
-  #card .acts { margin-top: 10px; }
-  aside, .page { grid-area: 1 / 2; min-width: 0; height: 100vh; background: var(--paper); border-left: 1px solid var(--line); }
+  #stage { grid-area: 1 / 1 / 3 / 2; display: flex; flex-direction: column; min-width: 0; height: 100vh; background: var(--paper); }
+  #tools { flex: none; display: flex; gap: 8px; padding: 8px 14px; border-bottom: 1px solid var(--line); }
+  #tools button { min-width: 64px; padding: 5px 16px; font-weight: 700; color: var(--plate); background: #fff; border: 1.5px solid var(--plate); border-radius: 20px; }
+  #tools button[aria-pressed="true"] { color: #fff; background: var(--plate); }
+  #tools button:disabled { opacity: .45; }
+  #map { flex: 1; min-height: 0; overflow: hidden; }
+  #foot { flex: none; background: #fff; }
+  #card { display: flex; align-items: center; gap: 16px; padding: 10px 16px 12px; border-top: 4px solid #e5482d; }
+  #card.other { padding-right: 52px; border-top-color: var(--pick); }
+  #card.other .who b { padding-right: 0; }
+  #card .who { flex: 1; min-width: 0; }
+  #strip { padding: 8px 16px 14px; }
+  .kinds { flex-wrap: wrap; }
+  #sv { grid-area: 1 / 2; height: clamp(260px, 42vh, 560px); min-width: 0; }
+  .street .picks { grid-template-columns: repeat(8, auto); gap: 6px; }
+  .street .picks button { padding: 3px 6px; text-align: center; white-space: nowrap; }
+  .street .picks small, .street #title, .street #card-line { display: none; }
+  aside, .page { grid-area: 2 / 2; min-width: 0; min-height: 0; background: var(--plane); border-left: 1px solid var(--line); }
   aside .scroller { height: 100%; }
   .page { display: flex; flex-direction: column; }
   .page .scroller { flex: 1; min-height: 0; }
-  .scroller { overflow-y: auto; padding: 16px 18px 28px; }
-  #ctl-shops, #ctl-sun, #ctl-flow { margin-top: 8px; }
-  #ctl-shops { display: flex; flex-direction: column; }
-  #ctl-shops .lead { order: -1; margin-top: 0; }
-  aside .row { margin-bottom: 8px; }
-  #ctl-sun input { margin-top: 8px; }
+  .scroller { overflow-y: auto; padding: 16px 20px 32px; }
+  .picks { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .alerts { columns: 2 300px; column-gap: 12px; }
+  .alerts:has(li:only-child) { columns: 1; }                                         /* 只有一條就佔滿，不要空半邊 */
+  .alerts li { margin: 0 0 4px; break-inside: avoid; }
+  #folds { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; margin-top: 14px; }
+  .col { display: contents; }
+  .fold, .cards section { padding: 0 16px; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; }
+  .cards { margin-top: 14px; }
+  .cards section { margin-bottom: 14px; padding: 12px 16px 14px; break-inside: avoid; }
+  .cards section > h3 { margin-top: 0; }
+  .page .lot-name { display: none; }                                                 /* 上面綠色那一條已經寫了 */
+  #strip .sun-row { margin-top: 10px; }
+}
+@media (min-width: 1200px) and (min-height: 500.99px) {
+  .tiles { grid-template-columns: repeat(4, 1fr); }
+  #folds { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .col { display: grid; gap: 14px; min-width: 0; }
+  .cards { columns: 2; column-gap: 14px; }
 }
 /* ---- 手機：每一頁都是整個畫面（橫著拿也算手機） ---- */
 @media (max-width: 900.98px), (max-height: 500.98px) {
@@ -198,26 +248,11 @@ button.deal > span { color: var(--plate); text-decoration: underline; }
   #card.other { border-top-color: var(--pick); }
   #card .who em { font-size: 15px; }
   #card .acts button { font-size: 17px; }
-  #strip { position: relative; min-height: 142px; border-top: 4px solid var(--plate); }
-  .strip-top { display: flex; align-items: center; justify-content: space-between; height: 40px; margin: -4px -6px 2px 0; }
-  .strip-top b { overflow: hidden; font-size: 16px; text-overflow: ellipsis; white-space: nowrap; }
-  #strip .chips { margin-top: 8px; font-size: 15px; }
-  #strip .chips i { flex: 1; }
-  #strip .rule { margin-top: 6px; padding: 0; font-size: 15px; color: var(--ink-2); font-weight: 400; background: none; border: 0; }
+  #strip { min-height: 142px; }
   .kinds { display: flex; align-items: center; gap: 8px; margin: 0 -12px; padding: 0 12px 4px; overflow-x: auto; scrollbar-width: none; }
   .kinds .layers { flex: none; flex-wrap: nowrap; margin: 0; }
-  .kinds .sub { flex: none; margin: 0; font-size: 15px; }
   .kinds .layers button { flex: none; min-height: 44px; white-space: nowrap; }
-  #ctl-shops .lead { margin: 6px 0 0; font-size: 15px; font-weight: 400; line-height: 1.45; }
-  .sun-row { display: flex; align-items: center; gap: 12px; }
-  .sun-row .clock { flex: none; margin: 0; width: 6.2em; font-size: 18px; }
-  .sun-row input { min-width: 0; }
-  #strip .now { min-height: 1.45em; line-height: 1.45; }
-  /* 影子那一條最高：標題拿掉，× 放在日期右邊，圖才夠大 */
   #strip[data-key="sun"] { min-height: 0; }
-  #strip[data-key="sun"] .strip-top { position: absolute; right: 4px; top: 6px; margin: 0; }
-  #strip[data-key="sun"] .strip-top b { display: none; }
-  #strip[data-key="sun"] #days { margin-right: 36px; }
   .seg button { min-height: 44px; }
   .seg small, .picks small, .tiles small, .stat small, .deal small, .deal div span, .grid, .grid th, .grid caption, .plan, .plan th, .sub, .note, .rule, .alerts li, .bar, .go-row span, .chips, .tag { font-size: 15px; }
   .now, .deal, .body p { font-size: 16px; }
@@ -245,6 +280,7 @@ button.deal > span { color: var(--plate); text-decoration: underline; }
   #card { flex-direction: row; align-items: center; min-height: 0; padding-top: 6px; }
   #card .who { min-width: 0; flex: 1; }
   #card .who em { display: none; }
+  #card .who span:not(.more) { display: inline-block; margin-right: 1em; }           /* 樓層和尺寸排同一行 */
   #card .who .more { -webkit-line-clamp: 1; }
   #card .acts { flex: none; }
   #card .acts .main { min-width: 150px; }
@@ -254,6 +290,7 @@ button.deal > span { color: var(--plate); text-decoration: underline; }
   #strip { padding: 6px calc(46px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
   #strip .strip-top, #strip[data-key="sun"] .strip-top { position: absolute; right: max(4px, env(safe-area-inset-right)); top: 4px; margin: 0; }
   #strip .strip-top b { display: none; }
+  .strip-who { display: inline; }
   #strip .rule, #strip .chips, #ctl-shops .lead { margin-top: 2px; }
   .kinds { margin-right: 0; padding-bottom: 0; }
   #ctl-sun { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
@@ -262,12 +299,19 @@ button.deal > span { color: var(--plate); text-decoration: underline; }
   #ctl-flow { display: grid; grid-template-columns: minmax(280px, 1.5fr) auto minmax(0, 1.1fr); align-items: center; gap: 0 18px; }
   #strip .now { min-height: 0; }
 }
+@media (max-height: 600px) and (orientation: portrait) {
+  #card .who .floors, #card .who .dim, #card .who .dims { display: inline; }          /* 最小的手機：樓層和尺寸排同一行，圖才過一半 */
+  #card .who .floors::after { content: '｜'; }
+}
 @media (max-height: 600px) and (max-width: 900.98px) {                                   /* 矮的手機：卡片短一點，圖才過一半。哪一區、「可能含地下或樓上」這些資料頁都有，卡片先不寫 */
   #card .who .more { -webkit-line-clamp: 1; }
   #card .who .more i { display: inline; }
-  #card .who .tall { display: none; }
-  #card { gap: 6px; padding-top: 6px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
-  #card .who b { font-size: 17px; line-height: 1.3; }
+  #card .who .tall, #strip-more .tall { display: none; }
+  #strip { padding-top: 4px; padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
+  #strip-dims { font-size: 15px; line-height: 1.4; }
+  #strip #strip-more { margin-top: 2px; line-height: 1.4; }
+  #card { gap: 5px; padding-top: 4px; padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
+  #card .who b { font-size: 17px; line-height: 1.25; }
   #card .who span { font-size: 15px; line-height: 1.35; }
 }
 @media (hover: hover) and (pointer: fine) { #strip .kinds { scrollbar-width: thin; } }      /* 用滑鼠的沒辦法撥，捲軸要看得到 */
@@ -280,20 +324,20 @@ button.deal > span { color: var(--plate); text-decoration: underline; }
 </div>
 <main id="stage">
   <button type="button" id="where" class="p-only" disabled><b id="where-name">街區模擬</b><span>換地址 ▾</span></button>
-  <div id="tools" class="p-only" role="group" aria-label="圖上要放什麼">
+  <div id="tools" role="group" aria-label="圖上要放什麼">
     <button type="button" data-tool="rent" disabled>租金</button><button type="button" data-tool="shops" disabled>店家</button><button type="button" data-tool="size" disabled>尺寸</button><button type="button" data-tool="sun" disabled>影子</button><button type="button" data-tool="flow" disabled>人流</button>
   </div>
   <div id="map">
     <p id="busy">Google 的 3D 圖載入中…</p>
-    <div id="views" class="w-only" hidden><button type="button" id="v-front">從門面看</button><button type="button" id="v-top">正上方</button><button type="button" id="v-size" class="size-go">看尺寸</button><button type="button" id="v-street">看這間的街景</button></div>
+    <div id="views" class="w-only" hidden><button type="button" id="v-front">從門面看</button><button type="button" id="v-top">正上方</button></div>
     <p id="when" hidden></p>
     <div id="tip" hidden></div>
   </div>
   <div id="foot">
     <div id="card" hidden></div>
-    <section id="strip" class="p-only" hidden>
+    <section id="strip" hidden>
       <div class="strip-top"><b id="strip-name"></b><button type="button" class="shut" id="strip-shut" aria-label="收起來">×</button></div>
-      <div id="strip-size"><p class="lead" id="strip-dims" style="margin:0"></p><p class="rule">地籍圖上量的，不是店面門面的寬度，要到現場量。</p></div>
+      <div id="strip-size"><p class="lead" id="strip-dims" style="margin:0"></p><p class="rule" id="strip-more"></p></div>
     </section>
   </div>
 </main>
@@ -307,21 +351,15 @@ button.deal > span { color: var(--plate); text-decoration: underline; }
     <p class="lead" id="card-line"></p>
     <div class="tiles" id="tiles"></div>
     <ul class="alerts" id="alerts"></ul>
-    <div class="row w-only">
-      <label><input type="checkbox" id="s-rent" checked>附近租金</label>
-      <label><input type="checkbox" id="s-size" checked>尺寸</label>
-      <label><input type="checkbox" id="s-shadow" checked>影子</label>
-      <label><input type="checkbox" id="s-heat">人流熱度（推估）</label>
-    </div>
     <div id="folds"></div>
     <p class="note">底圖、路名、底圖上的店名、方形的點是 Google 的；尺寸、影子、人流顏色、圓點、橘紅色和藍色的框是我們自己的資料。</p>
     <p class="note">試用版先放這 8 個地址。全部的人加起來一天最多開 100 次，用完會看不到圖，每天下午 4 點重新計算。</p>
     <p class="note" id="sources"></p>
   </div>
 </aside>
-<div id="sv" hidden><div class="top"><button type="button" class="back"><span class="p-only">‹ 返回</span><span class="w-only">‹ 回到 3D</span></button><div><b id="sv-name"></b><small id="sv-sub"></small></div></div><iframe id="sv-frame" title="街景" src="about:blank"></iframe></div>
+<div id="sv" hidden><div class="top"><button type="button" class="back"><span class="p-only">‹ 返回</span><span class="w-only">× 收起街景</span></button><div><b id="sv-name"></b><small id="sv-sub"></small></div></div><iframe id="sv-frame" title="街景" src="about:blank"></iframe></div>
 <div id="pages"></div>
-<!-- 滑桿、種類按鈕只有一份：手機放在圖下面那一條，電腦放在右邊欄 -->
+<!-- 滑桿、種類按鈕：都放在圖下面那一條 -->
 <div id="depot" hidden>
   <div id="ctl-shops">
     <div class="kinds"><div class="layers" id="layers" role="group" aria-label="一樓登記的店家，點一下開關"></div><p class="sub">Google 查的<span class="w-only">（點了才查，每種最多 20 個）</span></p><div class="layers sq" id="places" role="group" aria-label="Google 查的地點，點一下開關"></div></div>
@@ -394,8 +432,8 @@ function unpack(day) {
 }
 const HEAT = ['#ffe9a6', '#fdc45c', '#f78f2d', '#dc4a1e', '#961313'];
 const SHADOW = 'rgba(16, 24, 92, 0.56)';
-const st = { i: 0, day: 'today', min: 720, rent: true, size: true, plan: false, shadow: !PHONE.matches, heat: false, band: 'weekday_evening' };   /* 影子：手機平常關著，比較順 */
-const drawn = { rents: [], size: [], hint: [], shadow: [], heat: [], target: [], shops: [], places: [], pick: [] };
+const st = { i: 0, day: 'today', min: 720, rent: true, plan: false, shadow: !PHONE.matches, heat: false, band: 'weekday_evening' };   /* 影子：手機平常關著，比較順。plan＝正在看尺寸（圖下面開的是「尺寸」那一條） */
+const drawn = { rents: [], size: [], shadow: [], heat: [], target: [], shops: [], places: [], pick: [] };
 const DOT = { eat: '#ff8f00', drink: '#a0622a', mart: '#1f9d4d', wear: '#d6349b', beauty: '#8450d6', drug: '#0fa3a3', bank: '#1c5fd4', goods: '#8a9420', life: '#66727c', mall: '#111111' };
 /* 我們的登記資料裡沒有的，用 Google 的地點搜尋補（結果只放在這一頁，不存下來） */
 const PLACES = [
@@ -476,14 +514,14 @@ function noteSun(text) { if (sunNote !== text) { sunNote = text; words(); } }
 async function drawShadow() {
   if (!map) { return; }
   const d = cur();
-  if (!st.shadow) { swap('shadow', []); noteSun(''); return; }
+  if (!st.shadow || st.plan) { swap('shadow', []); noteSun(''); return; }
   const day = st.day;
   if (!d.steps[day]) {
     swap('shadow', []);                                                             /* 不要留著別天的影子 */
     noteSun('影子下載中…');
     if (!d.shadow[day]) { d.shadow[day] = load(`${st.i}_${day}`).then(unpack); }
     try { d.steps[day] = await d.shadow[day]; } catch (e) { d.shadow[day] = null; }
-    if (cur() !== d || st.day !== day || !st.shadow) { return; }                   /* 等下載的時候又換了，就不畫 */
+    if (cur() !== d || st.day !== day || !st.shadow || st.plan) { return; }                   /* 等下載的時候又換了，就不畫 */
   }
   const steps = d.steps[day];
   noteSun(steps ? '' : '影子下載不下來');
@@ -498,7 +536,7 @@ async function drawShadow() {
 function drawHeat() {
   if (!map) { return; }
   const d = cur();
-  swap('heat', !st.heat ? [] : d.roads.filter((r) => r.l[st.band]).map((r) => {
+  swap('heat', !st.heat || st.plan ? [] : d.roads.filter((r) => r.l[st.band]).map((r) => {
     const lv = r.l[st.band];
     const el = new lib.Polyline3DElement({ altitudeMode: 'CLAMP_TO_GROUND', strokeColor: HEAT[lv - 1], strokeWidth: 6 + lv * 2, zIndex: lv });
     el.path = r.p.map((p) => at(d, p));
@@ -508,6 +546,7 @@ function drawHeat() {
 function drawTarget() {
   const d = cur();
   const list = [];
+  if (st.plan) { swap('target', list); return; }                                    /* 看尺寸：房子拿掉，框和牌子一起收 */
   let top = 12;
   for (const b of d.target) {
     const el = new lib.Polygon3DElement({ altitudeMode: 'RELATIVE_TO_GROUND', extruded: true, fillColor: 'rgba(229, 72, 45, 0.3)', strokeColor: '#e5482d', strokeWidth: 3 });
@@ -528,7 +567,8 @@ function drawTarget() {
   words1.className = 'chip me';
   words1.textContent = '你查的門牌';
   const small = document.createElement('small');
-  small.textContent = sizeShort(d);
+  small.textContent = sizeText(siteOf(null));
+  small.hidden = Boolean(picked()) && !(homeOf(picked()) || {}).t;
   if (small.textContent) { words1.append(small); }
   plate.append(words1);
   pin.pin = plate.pin = true;
@@ -587,6 +627,7 @@ function keep() {
   const saved = { ...st, shops: [...on.shops], cam: { center: { lat: c.lat, lng: c.lng, altitude: c.altitude }, tilt: map.tilt, range: map.range, heading: map.heading } };
   try { sessionStorage.setItem('sample', JSON.stringify(saved)); } catch (e) { /* 存不了就算了 */ }
 }
+window.addEventListener('pagehide', keep);
 /* 離那個點近的街景車拍攝點，鏡頭轉向那間店 → Google 地圖的網址 */
 const plainStreet = (pos) => `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${pos.lat},${pos.lng}&fov=90`;
 async function findPano(pos) {
@@ -598,7 +639,7 @@ async function findPano(pos) {
     return { id: got.data.location.pano, lat: at0.lat(), lng: at0.lng(), deg: Math.round((Math.atan2(dx, pos.lat - at0.lat()) * 180 / Math.PI + 360) % 360) };
   } catch (e) { return null; }
 }
-/* 街景：手機是一整頁，電腦換在圖的位置。金鑰只准在正式的網址用，本機測試時改開 Google 地圖 */
+/* 街景：手機是一整頁，電腦放在右邊資料的上面。金鑰只准在正式的網址用，本機測試時改開 Google 地圖 */
 const INSIDE = () => meta.embed && window.location.hostname.endsWith('github.io');
 let svTurn = 0;
 function openStreet(pos, name, small) {
@@ -630,7 +671,8 @@ function closeStreet() { svTurn += 1; streetFrame('about:blank'); }
 
 /* ---- 一頁一頁 ----
    stack＝疊在圖上面的頁，最後一個就是現在看到的；空的就是首頁（整頁的圖）。
-     data 看資料｜sec 十條裡的一條｜lot 別棟的資料｜addr 換地址｜sv 街景｜pick 圖上選了一棟｜tool 手機圖下面打開的那一條（店家、尺寸、影子、人流）｜map 圖（從清單過來又取消選取）
+     data 看資料｜sec 十條裡的一條｜lot 別棟的資料｜addr 換地址｜sv 街景｜pick 圖上選了一棟｜tool 圖下面打開的那一條（店家、尺寸、影子、人流）｜map 圖（從清單過來又取消選取）
+   電腦的圖和資料一直都在：lot 換右邊那一塊，sv 放在右邊的上面。
    瀏覽器的上一頁跟 stack 一樣深，所以按返回鍵就是收掉最上面那一頁。網址不變。 */
 const HOME = { t: 'home' };
 const ASIDE = { t: 'side' };                                                         /* 電腦右邊欄自己的捲動位置 */
@@ -639,6 +681,7 @@ let known = [];                                                                 
 let depth = 0;                                                                      /* 瀏覽器現在在第幾層 */
 let moving = 0;
 const last = () => stack[stack.length - 1] || HOME;
+const lastOf = (t) => stack.filter((e) => e.t === t).pop() || null;
 function nav(next, how) {
   stack = next;
   known = next.slice();
@@ -686,18 +729,18 @@ function toOrigin(how) {
   const keep1 = top.filter((e) => e.t === 'tool' || e.t === 'map');
   nav([...under, ...(under.length && !keep1.length ? [{ t: 'map' }] : keep1)], how);
 }
-/* 手機圖下面那一條也算一層，返回就收掉；幾條互相換只換內容，不多疊 */
+/* 圖下面那一條也算一層，返回就收掉；幾條互相換只換內容，不多疊 */
 function openStrip(key) {
-  if (st.plan && key !== 'size') { st.plan = false; drawSize(); aim(camera('front')); }                /* 離開「看尺寸」，房子放回來 */
-  nav([...(last().t === 'tool' ? stack.slice(0, -1) : stack), { t: 'tool', strip: key }]);
+  const under = PHONE.matches ? (last().t === 'tool' ? stack.slice(0, -1) : stack) : stack.filter((e) => e.t !== 'tool');
+  nav([...under, { t: 'tool', strip: key }]);
 }
 function closeStrip() {
+  if (!PHONE.matches) { nav(stack.filter((e) => e.t !== 'tool')); return; }
   const next = stack.slice(0, -1);
+  while (next.length && ['lot', 'sv'].includes(next[next.length - 1].t)) { next.pop(); }      /* 從那一棟的資料頁過來的：收掉以後是圖上的那一棟 */
   if (next.length && !['pick', 'tool', 'map'].includes(next[next.length - 1].t)) { next.push({ t: 'map' }); }      /* 從資料頁過來的，收掉以後還是停在圖上 */
-  if (st.plan) { planAt = next.length; }                                             /* 按 × 只是收掉文字，尺寸照樣看 */
   nav(next);
 }
-let planAt = 0;                                                                     /* 「看尺寸」是在第幾層打開的：退到比它外面，房子就放回來 */
 /* 看資料：下面已經開著的話就退回那一頁，不要一直往上疊 */
 function openData() {
   const i = stack.findIndex((e) => e.t === 'data');
@@ -710,18 +753,20 @@ function calm(el) {
   el.calm = window.setTimeout(() => { el.style.pointerEvents = ''; }, 350);
 }
 let showing = { sel: null, sv: null };
+/* 現在該停在哪裡看 */
+const rightView = () => (st.plan ? camera('size') : picked() ? pickCamera(picked()) : camera('front'));
 let panels = [];                                                                    /* 現在打開的頁：[元素, 記捲動位置的地方] */
 function render(how) {
   const phone = PHONE.matches;
-  if (st.plan && stack.length < planAt) { st.plan = false; planAt = 0; drawSize(); aim(camera('front')); }
   const top = last();
   const want1 = [];
-  if (top.t === 'sv') { want1.push([$('sv'), top]); }
+  const sv = phone ? (top.t === 'sv' ? top : null) : lastOf('sv');
+  if (sv) { want1.push([$('sv'), sv]); }
   if (phone) {
     if (top.t === 'data') { want1.push([$('data'), top]); }
     if (top.el) { want1.push([top.el, top]); }
   } else {
-    const lot = stack.filter((e) => e.t === 'lot').pop();
+    const lot = asideLot();
     want1.push(lot ? [lot.el, lot] : [$('data'), ASIDE]);
   }
   /* 藏起來以後捲動位置會不見：先記、回來再捲回去 */
@@ -739,20 +784,27 @@ function render(how) {
     if (roll(el)) { roll(el).scrollTop = own.y || 0; }
   }
   panels = want1;
-  for (const el of [...$('pages').children]) { if (!known.some((e) => e.el === el)) { el.remove(); } }
-  const sv = top.t === 'sv' ? top : null;
+  for (const el of [...$('pages').children]) { if (!known.some((e) => e.el === el || (e.lot && e.lot.el === el))) { el.remove(); } }
+  document.body.classList.toggle('street', !phone && Boolean(sv));
   if (sv !== showing.sv) { showing.sv = sv; if (sv) { loadStreet(sv); } else { closeStreet(); } }
-  const seen = phone ? !want1.length : !sv;
+  const seen = !phone || !want1.length;                                             /* 電腦的圖一直都在 */
   if (phone && seen && $('stage').classList.contains('off')) { calm($('stage')); }
   $('stage').classList.toggle('off', phone && !seen);
   rest(!seen);
   if (!cur()) { return; }
   const sel = picked();
+  const plan = strip() === 'size' && Boolean(siteOf(sel));
+  const turn = plan !== st.plan;
+  st.plan = plan;
   fillFoot();                                                                       /* 下面那一塊先排好，圖的高度定了再算鏡頭 */
-  if (sel !== showing.sel) {
+  if (sel !== showing.sel || turn) {
     showing.sel = sel;
-    drawPick();
-    if (!(how && how.stay)) { aim(sel ? pickCamera(sel) : camera('front')); }
+    if (map) {
+      drawPick();
+      if (turn) { setLook(); drawTarget(); drawRents(); drawShops(); drawPlaces(); drawShadow(); drawHeat(); }
+      if (turn || plan) { drawSize(); }
+    }
+    if (!(how && how.stay)) { aim(rightView()); }
   }
   lamps();
 }
@@ -779,6 +831,7 @@ function wake() {
   if (resting || !map) { return; }
   labels();
   if (goal) { aim(goal); }
+  if (refit === -1) { fitSize(); }
 }
 function aim(cam) {
   goal = cam;
@@ -793,7 +846,7 @@ function page(title, small, fill, cls) {
   const bar = node('div', 'top');
   const b = node('button', 'back');
   b.type = 'button';
-  b.append(node('span', 'p-only', '‹ 返回'), node('span', 'w-only', `‹ 回到 ${meta.places[st.i].door}`));
+  b.append(node('span', 'p-only', '‹ 返回'), node('span', 'w-only', `‹ 回到${meta.places[st.i].door}`));
   b.addEventListener('click', () => { if (PHONE.matches) { back(); } else { toOrigin(); } });
   const words2 = node('div');
   words2.append(node('b', '', title));
@@ -801,10 +854,25 @@ function page(title, small, fill, cls) {
   bar.append(b, words2);
   const box = node('div', 'scroller body');
   fill(box);
+  if (!PHONE.matches) { cards(box); }
   el.append(bar, box);
   el.hidden = true;
   $('pages').append(el);
   return el;
+}
+
+/* 電腦：一個標題一張卡片，排成兩欄 */
+function cards(box) {
+  const kids = [...box.children];
+  const first = kids.findIndex((e) => e.tagName === 'H3');
+  if (first < 0) { return; }
+  const wrap = node('div', 'cards');
+  let now = null;
+  for (const e of kids.slice(first)) {
+    if (e.tagName === 'H3') { now = node('section'); wrap.append(now); }
+    now.append(e);
+  }
+  box.append(wrap);
 }
 
 /* ---- 點到哪一棟，畫面就是哪一棟 ---- */
@@ -881,19 +949,27 @@ function homePick(i) {
   const h = cur().homes[i];
   return { name: h.a || '這一棟', door: h.a, home: i, pos: at(cur(), h.spot), sub: (landOf(h) || { brief: '' }).brief, bare: true };
 }
-function pick(p) {
+function pick(p, list) {
   want = -1;
   hideHover();
-  if (st.plan) { st.plan = false; planAt = 0; drawSize(); }
   const [under, top] = layers();
-  const lot = !PHONE.matches && top.some((e) => e.t === 'lot');                      /* 電腦：右邊正在看某一棟，點了別棟右邊就跟著換 */
   const keep1 = [...top.filter((e) => e.t === 'map').slice(-1), ...top.filter((e) => e.t === 'tool' && e.strip !== 'size').slice(-1)];
-  nav([...under, ...keep1, { t: 'pick', p }, ...(lot ? [lotPage(p)] : [])]);        /* 連續點好幾棟只算一層，返回一次就回到原本那一間 */
+  const size = st.plan && siteOf(p) ? [{ t: 'tool', strip: 'size' }] : [];            /* 正在看尺寸：點別棟就接著看那一棟的 */
+  const street = !PHONE.matches && lastOf('sv') ? [streetOf(p)] : [];                /* 電腦的街景開著：跟著換 */
+  nav([...under, ...keep1, seat(p, list && !asideLot()), ...street, ...size]);       /* 連續點好幾棟只算一層，返回一次就回到原本那一間 */
 }
+/* 選到的那一棟。電腦的右邊跟著換成它的資料；從右邊的清單點的（calm1）就留在清單，左邊的卡片有「看這棟的資料」 */
+function seat(p, calm1) {
+  const e = { t: 'pick', p };
+  if (!PHONE.matches && !calm1 && worth(p)) { e.lot = lotPage(p); }
+  return e;
+}
+/* 電腦的右邊現在是哪一棟的資料（你查的門牌是 null） */
+const asideLot = () => lastOf('lot') || (lastOf('pick') || {}).lot || null;
 /* 直接點圖：點到房子就選那一棟，點到路或空地就取消 */
 function tapMap(pos) {
   const i = homeAt(cur(), pos, 10);
-  if (i < 0) { if (picked()) { toOrigin({ stay: true }); } return; }
+  if (i < 0) { if (picked() && !st.plan) { toOrigin({ stay: true }); } return; }
   if (cur().homes[i].t) { if (picked()) { toOrigin(); } return; }
   pick(homePick(i));
 }
@@ -926,16 +1002,6 @@ function inside(ring, box, mid) {
     }
   }
   return best[1];
-}
-/* 外框往房子裡面縮 0.9 公尺 */
-function inner(ring) {
-  return ring.map((q, i) => {
-    const way = [ring[(i + ring.length - 1) % ring.length], ring[(i + 1) % ring.length]].map((p) => { const n = Math.hypot(p[0] - q[0], p[1] - q[1]) || 1; return [(p[0] - q[0]) / n, (p[1] - q[1]) / n]; });
-    let v = [way[0][0] + way[1][0], way[0][1] + way[1][1]];
-    if (Math.hypot(v[0], v[1]) < 0.1) { v = [-way[1][1], way[1][0]]; }              /* 直直的邊上的一點 */
-    const n = 0.9 / Math.hypot(v[0], v[1]);
-    return [1, -1].map((k) => [q[0] + v[0] * n * k, q[1] + v[1] * n * k]).find((p) => within(p, ring)) || q;
-  });
 }
 /* 從這個方向、這個角度看過去，那一棟的屋頂有幾成沒被前面的樓擋住（0～1）。樓高用我們自己的每一棟資料 */
 function visible(h, heading, tilt) {
@@ -981,9 +1047,8 @@ function facing() {
   const now = goal ? goal.heading : flight && Date.now() < flight.end ? flight.cam.heading : map ? map.heading : camera('front').heading;
   return turned && Math.abs(((now - turned.to + 540) % 360) - 180) < 3 ? turned.from : now;      /* 自己沒轉過圖，就從原本的方向算起，連點幾棟才不會越轉越歪 */
 }
-function pickCamera(p) {
+function pickCamera(p, heading = facing()) {
   const h = homeOf(p);
-  const heading = facing();
   if (!h) { return { center: { ...p.pos, altitude: 15 }, tilt: 45, range: 260, heading }; }
   const box = $('map').getBoundingClientRect();
   const shape = Math.min(1, Math.max(0.4, box.width / Math.max(1, box.height)));
@@ -998,51 +1063,50 @@ function drawPick() {
   if (!map) { return; }
   const p = picked();
   const h = p && homeOf(p);
-  if (!p || (h && h.t)) { swap('pick', []); return; }
+  for (const e of drawn.target) { const s = e.querySelector('.chip.me small'); if (s) { s.hidden = Boolean(p) && !(h && h.t); } }      /* 選了別棟，你查的門牌那一張縮成一行，不要蓋住選到的 */
+  if (!p || st.plan || (h && h.t)) { swap('pick', []); return; }
   const d = cur();
   const all = [];
   if (h) {
-    const tall = h.h > 20;
-    const el = new lib.Polygon3DElement({ altitudeMode: 'RELATIVE_TO_GROUND', extruded: true, fillColor: 'rgba(20, 99, 216, 0.34)', strokeColor: '#1463d8', strokeWidth: 4, zIndex: 30, drawsOccludedSegments: tall });
-    el.path = h.ring.map((q) => at(d, q, h.h + 2));
+    /* 每一棟都有一個藍色的框：從地上到屋頂上面一點（矮房子常有加蓋，比登記的高，多留一層），被擋住的邊也淡淡地畫出來。
+       查不到樓層的（四分之一）不知道多高，就從實際的屋頂往下畫，不然框會整個埋在房子裡 */
+    const el = new lib.Polygon3DElement({ altitudeMode: h.f ? 'RELATIVE_TO_GROUND' : 'RELATIVE_TO_MESH', extruded: true, fillColor: 'rgba(20, 99, 216, 0.34)', strokeColor: '#1463d8', strokeWidth: 4, zIndex: 30, drawsOccludedSegments: true });
+    const high = h.h + (h.h > 20 ? 2 : 4);
+    el.path = h.f ? h.ring.map((q) => at(d, q, high)) : grow(h.ring, -0.9).map((q) => at(d, q, 1.5));      /* 往裡面縮一點，每個角才會落在屋頂上 */
     all.push(el);
-    /* 實際的屋頂常有加蓋，比登記的高，框會埋在裡面。五層以下的：再貼著真的屋頂畫一圈（往內縮一點，才不會掉到馬路上）。
-       高樓的屋頂高高低低，那一圈會變成一條條掛在牆上的斜線，改成被擋住的框也淡淡地畫出來 */
-    if (!tall) {
-      const top = new lib.Polyline3DElement({ altitudeMode: 'RELATIVE_TO_MESH', strokeColor: '#1463d8', outerColor: '#ffffff', outerWidth: 0.35, strokeWidth: 9, zIndex: 31, drawsOccludedSegments: true });
-      const edge = h.spot !== h.mid ? inner(h.ring).map((q) => at(d, q, 1)) : h.ring.map((q) => {
-        const v = [q[0] - h.mid[0], q[1] - h.mid[1]];
-        const k = Math.max(0.5, 1 - 0.9 / (Math.hypot(v[0], v[1]) || 1));
-        return at(d, [h.mid[0] + v[0] * k, h.mid[1] + v[1] * k], 1);
-      });
-      top.path = [...edge, edge[0]];
-      all.push(top);
-    }
   }
-  const plate = new lib.MarkerElement({ position: h ? at(d, h.spot, 2) : { ...p.pos, altitude: 6 }, altitudeMode: 'RELATIVE_TO_MESH' });
+  const plate = new lib.MarkerElement({ position: h ? at(d, h.spot, 2) : { ...p.pos, altitude: 6 }, altitudeMode: 'RELATIVE_TO_MESH' });      /* 選到的那一棟 */
   const name = p.name === p.door || dealOf(p) ? road(p.name) : p.name;                /* 牌子不寫哪一區，門牌號碼才放得下 */
   const c = node('div', 'chip pick', name.length > 20 ? `${name.slice(0, 19)}…` : name);
-  if (wordsOf(p)) { c.append(node('small', '', wordsOf(p))); }
+  for (const t of plateLines(p)) { c.append(node('small', '', t)); }
   const flag = node('div', h ? 'flag' : 'flag loose');
   flag.append(c, node('i'));
   plate.append(flag);
   all.push(plate);
   swap('pick', all);
 }
-/* 圖下面那一塊：手機是卡片（或那一條選單），電腦只有選了一棟才跳出來 */
-const STRIPS = { shops: '店家', size: '這塊地的尺寸', sun: '影子', flow: '人流' };
+/* 圖下面那一塊：卡片，或打開的那一條 */
+const STRIPS = { shops: '店家', size: '尺寸', sun: '影子', flow: '人流' };
 function fillFoot() {
-  const key = PHONE.matches ? strip() : null;
+  const key = strip();
   $('strip').hidden = !key;
   if (key) {
     $('strip').dataset.key = key;
-    $('strip-name').textContent = key === 'shops' ? '附近的店，點一種看在哪裡' : `${STRIPS[key]}｜${meta.places[st.i].door}`;
+    const p1 = key === 'size' && picked();
+    $('strip-name').textContent = key === 'shops' ? '附近的店，點一種看在哪裡' : `${STRIPS[key]}｜${p1 ? road(p1.door || p1.name) : meta.places[st.i].door}`;
     $('strip-size').hidden = key !== 'size';
+    if (key === 'size') {
+      const s = siteOf(p1 || null);
+      $('strip-dims').textContent = s ? sizeText(s, true) : noSize(p1 || null);
+      $('strip-more').replaceChildren(...(s ? stripMore(s, p1 && homeOf(p1)) : []));
+      if (p1) { $('strip-dims').prepend(node('i', 'strip-who', `${road(p1.door || p1.name)}｜`)); }      /* 手機橫著拿：標題收起來了，是哪一棟寫在這裡 */
+    }
     for (const k of ['shops', 'sun', 'flow']) { $(`ctl-${k}`).hidden = key !== k; }
+    if (key === 'sun') { words(); }
   }
   const p = picked();
   const card = $('card');
-  card.hidden = Boolean(key) || (!PHONE.matches && !p);
+  card.hidden = Boolean(key);
   if (card.hidden) { return; }
   const d = cur();
   const h = p ? homeOf(p) : d.homes.find((x) => x.t);
@@ -1056,7 +1120,13 @@ function fillFoot() {
   if (area) { name.prepend(node('i', 'tall', p.name.slice(0, area))); }
   who.append(name);
   const words2 = p ? wordsOf(p) : homeWords(h);
-  if (words2) { who.append(node('span', '', words2)); }
+  if (words2) {
+    const [first, ...rest] = words2.split('｜');
+    const line = node('span', 'floors');
+    for (const t of [...first.split(/(（[^）]*）)/), rest.length ? `｜${rest.join('｜')}` : '']) { if (t) { line.append(node('i', /^[（｜]/.test(t) ? 'tall' : '', t)); } }
+    who.append(line);
+  }
+  who.append(dimLine(p));
   const more = p ? p.sub : d.card ? d.card.line.replace(/^[^，]*，/, '') : '';
   if (more) {
     const line = node('span', p ? '' : 'more');
@@ -1069,7 +1139,6 @@ function fillFoot() {
     });
     who.append(line);
   }
-  if (p && !h && !dealOf(p)) { who.append(node('span', 'more', LOOSE)); }
   who.addEventListener('click', () => aim(p ? pickCamera(p) : camera('front')));     /* 圖轉到別的地方去了，點一下就飛回來 */
   const acts = node('div', 'acts');
   const main = node('button', 'main', !p ? '看資料' : h ? '看這棟的資料' : '看這個門牌的資料');
@@ -1077,12 +1146,13 @@ function fillFoot() {
   main.type = see.type = 'button';
   main.addEventListener('click', () => {
     if (!p) { openData(); return; }
-    if (last().t === 'lot' && last().p === p) { return; }                            /* 電腦：右邊已經是這一棟了 */
-    nav([...stack.filter((e) => e.t !== 'lot'), lotPage(p)]);
-    if (!PHONE.matches) { last().el.querySelector('.back').focus(); }                /* 用鍵盤的，按完就在右邊那一頁 */
+    const kept = stack.filter((e) => e.t !== 'lot');
+    nav(!PHONE.matches && lastOf('pick').lot ? kept : [...kept, lotPage(p)]);
+    if (!PHONE.matches) { asideLot().el.querySelector('.back').focus(); }            /* 用鍵盤的，按完就在右邊那一頁 */
   });
   see.addEventListener('click', () => { if (p) { pickStreet(p); } else { originStreet(); } });
-  if (!p || worth(p)) { acts.append(main); } else if (h) { who.append(node('span', 'more', '這一棟查不到登記資料。')); }
+  const side = !PHONE.matches && asideLot();
+  if (!p || worth(p)) { if (PHONE.matches || (p && !(side && side.p === p))) { acts.append(main); } } else if (h) { who.append(node('span', 'more', '這一棟查不到登記資料。')); }
   acts.append(see);
   card.append(who, acts);
   if (p) {
@@ -1097,12 +1167,13 @@ function originStreet() {
   const d = cur();
   openStreet(at(d, d.facade ? d.facade.pt : [0, 0]), d.title, d.card ? (PHONE.matches ? d.card.line.replace(/^[^，]*，/, '') : d.card.line) : '');
 }
-const pickStreet = (p) => openStreet(p.pos, p.name, (PHONE.matches && p.brief) || p.sub || wordsOf(p));
+const streetOf = (p) => ({ t: 'sv', pos: p.pos, name: p.name, small: (PHONE.matches && p.brief) || p.sub || wordsOf(p) });
+const pickStreet = (p) => { const e = streetOf(p); openStreet(e.pos, e.name, e.small); };
 /* 有沒有東西可以看：什麼都沒有的就不放「看這棟的資料」 */
 function worth(p) {
   const h = homeOf(p);
   const { rents, sales, shops } = listed(p);
-  return Boolean(dealOf(p) || rents.length || sales.length || (h ? h.on || h.a || h.f || h.y || shops.length : shops.length > 1));
+  return Boolean(dealOf(p) || siteOf(p) || rents.length || sales.length || (h ? h.on || h.a || h.f || h.y || shops.length : shops.length > 1));
 }
 /* 同一棟的租約、買賣、一樓登記的店〔第幾組, 哪一家〕。對不到是哪一棟的店，就找同一個門牌的 */
 function listed(p) {
@@ -1162,13 +1233,20 @@ function fillLot(box, p, h) {
   see.type = 'button';
   see.addEventListener('click', () => pickStreet(p));
   box.append(see);
+  const site = siteOf(p);
+  const sizing = () => {
+    if (!site && !h) { return; }
+    box.append(node('h3', '', '這塊地的尺寸'));
+    if (site) { siteBody(box, site, null, h); } else { box.append(node('p', '', noSize(p))); }
+  };
   if (lot) {
     if (lot.line) { box.append(node('p', 'lead', lot.line)); }
     const ul = node('ul', 'alerts');
     const said = (lot.alerts || []).map((a) => a.text);
     for (const t of said) { ul.append(node('li', '', t)); }
     box.append(ul);
-    for (const b of lot.blocks || []) { box.append(blockOf(b, c, h, said)); }
+    sizing();
+    for (const b of site ? oneSize(lot.blocks || [], site.near) : lot.blocks || []) { box.append(blockOf(b, c, h, said)); }
     if (dealOf(p)) { return; }
     const text = JSON.stringify(lot.blocks);                                        /* 點的是房子：同一棟別的門牌、上面沒列到的店接在後面 */
     rents = rents.filter((x) => x.door !== p.door);
@@ -1181,12 +1259,13 @@ function fillLot(box, p, h) {
     const none = '查不到登記';
     const high = h.f || h.y ? [['樓層', h.f ? highOf(h) : none], ['完工年', h.y ? `${h.y} 年` : none]] : [['樓層、完工年', none]];
     box.append(node('h3', '', '這一棟'), facts([...(h.a ? [[other ? '這一棟的門牌' : '門牌', tail ? `${h.a}（${tail}）` : h.a]] : []), ...high]));
+    sizing();
     if (d.land) {
       box.append(node('h3', '', '土地'));
       if (!h.on) { box.append(node('p', 'rule', '看不出這一棟蓋在哪一筆地上，使用分區請用門牌查。')); } else if (!h.z.length) { box.append(node('p', 'rule', '分區圖上查不到這筆地的使用分區。')); }
       box.append(landBlock(h));
     }
-  }
+  } else { sizing(); }
   const more = lot ? '同一棟其他門牌' : '';
   /* 那個門牌有整份資料的，點了再往裡面一頁 */
   const goOf = (q) => (lots[q.door] ? () => nav([...stack.filter((e) => !e.sub), lotPage(q, true)]) : null);
@@ -1208,11 +1287,19 @@ function fillLot(box, p, h) {
     });
     if (!p.shop) { box.append(node('p', 'sub', '登記在那裡不代表現在有開。')); }
   }
-  if (h && !lot && !rents.length && !sales.length && !shops.length) { box.append(node('p', 'sub', p.shop ? '附近租金、買賣的清單裡沒有這一棟，一樓也沒有登記別家店。' : '附近租金、買賣的清單和一樓登記的店裡，都沒有這一棟。')); }
+  if (h && !lot && !rents.length && !sales.length && !shops.length) { box.append(node('h3', '', '租約、買賣、登記的店'), node('p', 'sub', p.shop ? '附近租金、買賣的清單裡沒有這一棟，一樓也沒有登記別家店。' : '附近租金、買賣的清單和一樓登記的店裡，都沒有這一棟。')); }
 }
 
 /* ---- 店面卡的資料：一塊一塊排出來 ---- */
-function node(tag, cls, text) { const e = document.createElement(tag); if (cls) { e.className = cls; } if (text !== undefined && text !== null) { e.textContent = text; } return e; }
+const DATE = /(\d{4}-\d{2}(?:-\d{2})?)/;
+function node(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) { e.className = cls; }
+  if (DATE.test(text)) {                                                             /* 日期包起來，不要從中間斷成兩行 */
+    text.split(DATE).forEach((t, i) => { if (i % 2) { const d = document.createElement('nobr'); d.textContent = t; e.append(d); } else { e.append(t); } });
+  } else if (text !== undefined && text !== null) { e.textContent = text; }
+  return e;
+}
 const neat = (v) => (typeof v === 'string' ? v.replace(/^[、，\s]+/, '') : v);          /* 登記上寫「435、437號」的，切開以後會剩「、437號」 */
 function gridOf(cols, rows, cap, onRow) {
   const wrap = node('div', 'scroll');
@@ -1249,9 +1336,9 @@ function listOf(b, goOf) {
     top.append(node('b', '', spare ? `${WORD[spare] || ''}${get(spare)}` : lead === '每坪月租' ? `每坪 ${get(lead)}` : get(lead)), node('span', '', get(side)));
     d.append(top);
     if (b.columns.includes('位置')) { d.append(node('span', '', get('位置'))); }
-    const more = rest.filter((c) => c !== spare).map((c) => [c, get(c)]).filter(([, v]) => has(v)).map(([c, v]) => (c === '樓層' && v === '沒寫' ? '登記沒寫樓層' : `${WORD[c] || ''}${v}`)).join('｜');
+    const more = rest.filter((c) => c !== spare).map((c) => [c, get(c)]).filter(([c, v]) => has(v) && !(c === '當時登記的行業' && v === '對不到')).map(([c, v]) => (c === '樓層' && v === '沒寫' ? '登記沒寫樓層' : `${WORD[c] || ''}${v}`)).join('｜');
     if (more) { d.append(node('small', '', more)); }
-    if (target) { d.type = 'button'; d.addEventListener('click', () => pick(target)); }
+    if (target) { d.type = 'button'; d.addEventListener('click', () => pick(target, true)); }
     return d;
   });
   box.append(...all);
@@ -1265,7 +1352,7 @@ function listOf(b, goOf) {
   return box;
 }
 /* 店面卡原本的標題，換成這一頁用的 */
-const say = (t) => t.replace('看下面的「內部參考」', `看${PHONE.matches ? '上一頁' : '下面'}的「還沒完工的建設、都更」`).replace('（看物件資料）', '（看下面「這個物件」）');
+const say = (t) => t.replace('看下面的「內部參考」', `看${PHONE.matches ? '上一頁' : '這一頁'}的「還沒完工的建設、都更」`).replace('（看物件資料）', '（看下面「這個物件」）');
 function blockOf(b, card, h, said) {
   if (b.type === 'land') { return landBlock(b.on ? b : h || cur().homes.find((x) => x.t), said || (PHONE.matches ? [] : card.alerts.map((a) => a.text)), b.far); }      /* 電腦的提醒就在同一欄上面 */
   if (b.type === 'sub') { return node('h3', '', b.text); }
@@ -1300,107 +1387,107 @@ function blockOf(b, card, h, said) {
   return box;
 }
 const fmt = (v) => Math.round(v).toLocaleString('en-US');
-/* 十條資料。電腦是右邊欄可以打開的十格，手機是點了再開一整頁 */
+/* 尺寸只有一套講法（有圖的那一段）。店面卡自己那一列「土地尺寸」只留臨哪條路、路多寬，不然同一頁會有兩個深度 */
+const oneSize = (blocks, near) => blocks.filter((b) => !(b.type === 'note' && b.text.startsWith('這是地籍上的尺寸'))).map((b) => (b.type !== 'kv' ? b : { ...b, rows: b.rows.flatMap((r) => {
+  if (r.k !== '土地尺寸') { return [r]; }
+  const i = r.v.indexOf('；臨');
+  const v = r.v.slice(i + 1);
+  return i < 0 ? [] : [{ ...r, k: '臨路', v: near && !v.includes('臨道路') && !v.split('；').some((t) => t === `臨${near}` || t.startsWith(`臨${near}（`)) ? `臨${near}（路寬查不到，要現場量）；${v}` : v }];
+}) })).filter((b) => b.type !== 'kv' || b.rows.length);
+/* 十條資料。電腦是右邊兩欄的十張卡片，手機是點了再開一整頁 */
 const sectionOf = (id) => { const c = cur().card; return c ? c.sections.find((x) => x.id === id) : null; };
 function sections() {
   const d = cur();
   const c = d.card;
   const day = d.presets.find((p) => p.key === 'today') || d.presets.find((p) => p.key === 'winter');
   const lit = d.facts.find((f) => f.key === day.key);
-  const plainOnes = (id) => (box) => sectionOf(id).blocks.forEach((b) => box.append(blockOf(b, c)));
+  const plainOnes = (id) => (box) => (siteOf(null) ? oneSize(sectionOf(id).blocks) : sectionOf(id).blocks).forEach((b) => box.append(blockOf(b, c)));
   return [
     ['comps', '附近租金和買賣', c && c.tiles[0] ? `每坪 ${c.tiles[0].value}` : '', plainOnes('comps')],
-    ['size', '這塊地的尺寸', sizeShort(d).replace('臨路 ', ''), sizeBody],
+    ['size', '這塊地的尺寸', sizeText(siteOf(null)), sizeBody],
     ['near', '周圍有什麼', `${fmt(d.shops.total)} 家店`, nearBody],
     ['property', '這個物件：分區、租約、登記的店', '', plainOnes('property')],
     ['area', '這條路、這一區的行情', '', plainOnes('area')],
-    ['must', '開店限制、淹水、鄰避', '', plainOnes('must')],
+    ['must', '交通、淹水、開店限制、鄰避', '', plainOnes('must')],
     ['sun', '日照', lit ? (lit.hours ? `${day.label}約 ${lit.hours} 小時` : `${day.label}沒有直接曬到`) : '', sunBody],
     ['flow', '人流熱度', '哪條路人比較多', flowBody],
     ['internal', '還沒完工的建設、都更', '不能寫進廣告', plainOnes('internal')],
     ['sources', '資料來源', '', plainOnes('sources')],
   ].filter(([id]) => ['size', 'near', 'sun', 'flow'].includes(id) || sectionOf(id));
 }
-/* 手機的資料頁裡不放滑桿和開關（圖不在旁邊），改放一顆「在圖上看」 */
+/* 資料裡不放滑桿和開關，放一顆「在圖上看」：打開圖下面的那一條 */
 function lookButton(box, key) {
   const b = node('button', 'wide seen', '在圖上看');
   b.type = 'button';
   b.addEventListener('click', () => {
-    if (st.plan && key !== 'size') { st.plan = false; planAt = 0; drawSize(); aim(camera('front')); }      /* 剛剛在看尺寸：房子先放回來，店家和租金才會出來 */
     if (key === 'sun') { st.shadow = true; drawShadow(); }
     if (key === 'flow') { st.heat = true; drawHeat(); }
     if (key === 'shops' && !on.shops.size && !on.places.size) { const most = $('layers').querySelector('button'); if (most) { most.click(); } }
-    nav([...stack, { t: 'tool', strip: key }]);
-    if (key === 'size') { st.plan = st.size = true; planAt = stack.length; drawSize(); fillFoot(); lamps(); aim(camera('size')); }
+    if (key === 'size' && !PHONE.matches && picked() && !asideLot()) { nav([...stack.filter((e) => !['pick', 'sv', 'tool'].includes(e.t)), { t: 'tool', strip: 'size' }]); return; }      /* 圖上正選著別棟，這張卡片講的是你查的門牌 */
+    openStrip(key);
   });
   box.append(b);
 }
+/* 一塊地的尺寸：一句話、照地籍圖畫的尺寸圖、在圖上看 */
+function siteBody(box, s, table, h) {
+  box.append(node('p', 'lead dims', sizeText(s, true)));
+  for (const t of sizeMore(s, h)) { box.append(node('p', 'now', t)); }
+  const pic = planPicture(s);
+  if (pic) { box.append(pic); }
+  if (table) { table(); }
+  lookButton(box, 'size');
+  box.append(node('p', 'rule', MEASURED));
+}
 function sizeBody(box) {
   const z = cur().size;
-  const phone = PHONE.matches;
-  box.append(node('p', 'lead dims', z.text || z.why));
-  if (z.land) { box.append(node('p', 'now', [z.land, z.area && `${z.area}（${z.area_note}）`, z.form].filter(Boolean).join('｜'))); }
-  if ((z.sides || []).length) {
-    const t = node('table', phone ? 'plan' : 'plan hot');
+  const s = siteOf(null);
+  if (!s) { box.append(node('p', 'lead dims', noSize(null))); return; }
+  siteBody(box, s, () => {
+    box.append(node('p', 'now', [z.land, z.area && `${z.area}（${z.area_note}）`, z.form].filter(Boolean).join('｜')));
+    const t = node('table', 'plan');
     const head = node('thead');
     const tr0 = node('tr');
     ['朝向', '公尺', '隔壁'].forEach((v) => tr0.append(node('th', '', v)));
     head.append(tr0);
     const body = node('tbody');
-    for (const s of z.sides) {
-      const tr = node('tr', s.road ? 'road' : '');
-      [s.dir, m1(s.len), s.next].forEach((v) => tr.append(node('td', '', v)));
-      if (!phone && TOUCH) { tr.addEventListener('click', () => lightSide(s)); }
-      if (!phone && !TOUCH) { tr.addEventListener('pointerenter', () => lightSide(s)); tr.addEventListener('pointerleave', () => swap('hint', [])); }
+    for (const e of z.sides || []) {
+      const tr = node('tr', e.road ? 'road' : '');
+      [e.dir, m1(e.len), e.next].forEach((v) => tr.append(node('td', '', v)));
       body.append(tr);
     }
     t.append(head, body);
     box.append(t);
-    if (!phone) { box.append(node('p', 'sub', TOUCH ? '點哪一行，圖上那一邊就會亮起來。' : '滑到哪一行，圖上那一邊就會亮起來。')); }
-  }
-  if (z.note) { box.append(node('p', 'now', z.note)); }
-  if ((z.ring || []).length > 2) {
-    if (phone) { lookButton(box, 'size'); } else {
-      const b = node('button', 'wide size-go', st.plan ? '把房子放回來' : '看尺寸');
-      b.type = 'button';
-      b.addEventListener('click', showSize);
-      box.append(b);
-    }
-  }
-  box.append(node('p', 'rule', '地籍圖上量的，不是店面門面的寬度，要到現場量。'));
+  });
 }
 function nearBody(box) {
   const around = sectionOf('around');
-  if (PHONE.matches) { lookButton(box, 'shops'); } else {
-    box.append($('ctl-shops'), node('p', 'note', TOUCH ? '點圖上的圖示就跳到那一棟；兩指放大以後店名會自己出來。' : '滑鼠滑過圖上的圖示就跳出是哪一家，點一下就跳到那一棟；放大以後店名會自己出來。'));
-  }
+  lookButton(box, 'shops');
   if (around) { around.blocks.forEach((b) => box.append(blockOf(b, cur().card))); } else { box.append(node('p', '', $('shop-lead').textContent)); }
   box.append(node('p', 'sub', '圖上圓形的是登記在一樓的店，名稱是登記名稱，登記在那裡不代表現在有開。有底色的數字是附近登記過的每坪月租：紅色是只租一樓的店面，藍色是辦公，咖啡色是樓上、好幾層一起租或沒寫樓層的店面。'));
 }
 function sunBody(box) {
   const d = cur();
   box.append(node('p', 'lead', d.summary));
-  if (PHONE.matches) {
-    lookButton(box, 'sun');
-    box.append(node('h3', '', '門面直接曬到太陽的時間'), gridOf(['日期', '曬得到', '日出到日落'], d.presets.map((p) => {
-      const f = d.facts.find((x) => x.key === p.key);
-      return [`${p.label}（${Number(p.date.slice(5, 7))}/${Number(p.date.slice(8))}）`, f.spans.length ? f.spans.map((s) => `${s[0]} 到 ${s[1]}`).join('、') : '沒有直接曬到', `${f.sunrise} 到 ${f.sunset}`];
-    })));
-  } else { box.append($('ctl-sun')); }
+  lookButton(box, 'sun');
+  box.append(node('h3', '', '門面直接曬到太陽的時間'), gridOf(['日期', '曬得到', '日出到日落'], d.presets.map((p) => {
+    const f = d.facts.find((x) => x.key === p.key);
+    return [`${p.label}（${Number(p.date.slice(5, 7))}/${Number(p.date.slice(8))}）`, f.spans.length ? f.spans.map((s) => `${s[0]} 到 ${s[1]}`).join('、') : '沒有直接曬到', `${f.sunrise} 到 ${f.sunset}`];
+  })));
   box.append(node('p', 'rule', '影子只算建物，沒有算樹、招牌、騎樓，僅供參考，不是法規的日照檢討。'));
 }
 function flowBody(box) {
-  if (!PHONE.matches) { box.append($('ctl-flow')); return; }
   box.append(node('p', 'lead', '圖上每條路的顏色越深，推估經過的人越多。'), node('p', '', `可以分四個時段看：${cur().bands.map((b) => b.label.split('（')[0]).join('、')}。`));
   lookButton(box, 'flow');
   box.append(node('p', 'rule', '這是推估的相對多寡，不是實際人數。'));
 }
 /* 版面互換的時候要停在同一格、同一筆：平常就記著現在看到哪一格的哪一筆。eye＝{哪一格, 那一筆的字, 同樣的字的第幾個} */
-let opened1 = new Set();                                                            /* 電腦右邊打開的是哪幾格 */
+let shut1 = new Set(['internal', 'sources']);                                       /* 電腦右邊收起來的是哪幾張卡片（平常只收這兩張） */
+const COLS = [['size', 'property', 'must', 'sun', 'flow', 'sources'], ['comps', 'area', 'near', 'internal']];      /* 電腦的兩欄各放哪幾張 */
+const ONE = ['comps', 'size', 'property', 'area', 'near', 'must', 'sun', 'flow', 'internal', 'sources'];      /* 視窗窄、只排得下一欄的時候照這個順序 */
 let eye = null;
 let wide1 = !PHONE.matches;                                                         /* 現在的畫面是照哪一種版面排的 */
 let marking = 0;
-const itemsIn = (box) => [...box.querySelectorAll('.deal, h3, p, tr')];
+const itemsIn = (box) => [...box.querySelectorAll('.deal, h3, p, tr')];                  /* 卡片可以一格一格對回去的東西 */
 const partOf = (key) => (wide1 ? $('folds').querySelector(`[data-key="${key}"]`) : last().el);
 function mark() {
   marking = 0;
@@ -1426,10 +1513,10 @@ function seek(key, eye1) {
 function fillFolds() {
   const phone = PHONE.matches;
   const box = $('folds');
-  if (box.querySelector('details')) { opened1 = new Set([...box.querySelectorAll('details[open]')].map((f) => f.dataset.key)); }
-  const three = [$('ctl-shops'), $('ctl-sun'), $('ctl-flow')];
-  if (phone) { $('strip').append(...three); } else { $('depot').append(...three); three.forEach((e) => { e.hidden = false; }); }
+  if (box.querySelector('details')) { shut1 = new Set([...box.querySelectorAll('details:not([open])')].map((f) => f.dataset.key)); }
   box.textContent = '';
+  const cols = phone ? [] : COLS.map(() => node('div', 'col'));
+  box.append(...cols);
   for (const [key, title, small, build] of sections()) {
     if (phone) {
       const b = node('button', 'go-row', title);
@@ -1442,16 +1529,17 @@ function fillFolds() {
     }
     const f = node('details', 'fold body');
     f.dataset.key = key;
+    f.style.order = ONE.indexOf(key);
     const h = node('summary', '', title);
     h.append(node('span', '', small));
     const in1 = node('div');
     f.append(h, in1);
-    const now1 = ['size', 'near', 'sun', 'flow'].includes(key);                      /* 裡面有滑桿、按鈕的先放好，其他的打開才排 */
-    if (now1) { build(in1); }
+    f.open = !shut1.has(key);
+    if (f.open) { build(in1); }
     f.addEventListener('toggle', () => { if (f.open && !in1.childElementCount) { build(in1); } });
-    f.open = opened1.has(key);
-    box.append(f);
+    cols[COLS[1].includes(key) ? 1 : 0].append(f);
   }
+  cols.forEach((col, i) => { [...col.children].sort((a, b) => COLS[i].indexOf(a.dataset.key) - COLS[i].indexOf(b.dataset.key)).forEach((f) => col.append(f)); });
 }
 function fillCard() {
   const d = cur();
@@ -1460,7 +1548,6 @@ function fillCard() {
   $('where').disabled = false;
   $('flat-note').hidden = !meta.places[st.i].flat;
   $('card-line').textContent = c ? c.line : '';
-  $('strip-dims').textContent = d.size.text || d.size.why || '';
   $('tiles').textContent = $('alerts').textContent = '';
   if (c) {
     for (const t of c.tiles) { const b = node('div'); b.append(node('small', '', t.label), node('b', '', t.value), node('small', '', t.note)); $('tiles').append(b); }
@@ -1488,9 +1575,8 @@ function touchable(el, info, target) {
   });
   return el;
 }
-/* 手機看尺寸的時候，租金牌子和店家先收起來，不要蓋住面寬深度 */
-const bare = () => st.plan && PHONE.matches;
-let wasBare = false;
+/* 看尺寸的時候，租金牌子和店家先收起來，不要蓋住面寬深度 */
+const bare = () => st.plan;
 function drawRents() {
   if (!map) { return; }
   const c = cur().card;
@@ -1641,156 +1727,437 @@ function layerButtons() {
     });
   }
 }
-/* ---- 這塊地的尺寸 ---- */
+/* ---- 這塊地的尺寸 ----
+   一塊地：rings 每一筆地的外框｜w 面寬、p 深度、f 門面那一邊的線段、dir 朝哪邊、road 臨哪條路｜more 其他臨路的邊｜n 幾筆地｜box 外框短邊長邊｜full 路口截角、圓角以前的面寬｜side 這一邊全長（只有一部分臨路）｜how 怎麼臨路｜odd 寫成面寬×深度會誤會的。
+   你查的門牌用 d.size（跟店面卡、土地履歷卡同一套），別棟用 d.sites（那一棟底下的地合起來量）；量不出來的是 null，不要硬寫。
+   p 是最深的地方。後面拖一小條、L 形的地，寫最深會誤會，所以畫面上寫的是 deepOf：從門面往裡走，大部分有多深 */
 const m1 = (v) => (Math.round(v * 10) / 10).toFixed(1);
-function sizeShort(d) {
-  const f = d.size.fronts || [];
-  if (f.length === 1 && f[0].depth) { return `面寬 ${m1(f[0].len)} × 深 ${m1(f[0].depth)} 公尺`; }
-  return f.length ? `臨路 ${f.map((x) => `${x.dir}側 ${m1(x.len)}`).join('、')} 公尺` : '';
+const MEASURED = '地籍圖上量的，不是店面門面的寬度，要到現場量。';
+function ownSite(d) {
+  if (d.own === undefined) {
+    const z = d.size;
+    const all = (z.fronts || []).map((f) => { const s = z.sides.find((e) => e.id === f.side); return { w: f.len, p: f.depth, dir: f.dir, road: f.road, f: s && s.a ? [[...s.a, ...s.b]] : [] }; }).filter((f) => f.f.length);
+    const main = all.find((f) => f.road && road(d.title).startsWith(f.road)) || all[0];      /* 角地：面寬講門牌那條路的 */
+    d.own = (z.ring || []).length > 2 ? { rings: [z.ring], flat: z.flat, n: 1, how: main ? 'road' : 'none', note: z.note, ...main, more: all.filter((f) => f !== main) } : null;
+  }
+  return d.own;
 }
-/* 都畫在地上。平常只在門口的地上畫臨路那一邊；按「看尺寸」（st.plan）才把那塊地上的房子壓平、露出地面，標面寬和深度 */
-function onGround(pts, color, width, layer) {
-  const el = new lib.Polyline3DElement({ altitudeMode: 'CLAMP_TO_GROUND', strokeColor: color, strokeWidth: width, zIndex: layer });
-  el.path = pts.map((p) => at(cur(), p));
-  return el;
+/* 同一塊地的兩側不會是同一條街，另一側多半是後面的巷子：街名只留在門面那一側，其他側寫方向和公尺就好。轉角（方向差一格）的不動 */
+const WAYS = ['北', '東北', '東', '東南', '南', '西南', '西', '西北'];
+function oneName(s) {
+  const apart = (a, b) => { const k = Math.abs(WAYS.indexOf(a) - WAYS.indexOf(b)); return Math.min(k, 8 - k) > 1; };
+  const all = [s, ...(s.more || [])];
+  const wrong = (s.more || []).filter((f) => f.road && !f.road.endsWith('的巷子') && all.some((g) => g !== f && g.road === f.road && apart(g.dir, f.dir)));
+  return wrong.length ? { ...s, more: s.more.map((f) => (wrong.includes(f) ? { ...f, road: '' } : f)) } : s;
 }
-function chip(p, text, cls) {
-  const el = new lib.MarkerElement({ position: at(cur(), p, 0.5), altitudeMode: 'RELATIVE_TO_GROUND', anchorLeft: '-50%', anchorTop: '-50%' });
-  const c = document.createElement('div');
-  c.className = `chip ${cls}`;
-  c.textContent = text;
-  el.append(c);
-  return el;
+function siteOf(p) {
+  const h = p ? homeOf(p) : null;
+  if (!p) { return ownSite(cur()); }
+  if (h && h.t) { return turnTo(ownSite(cur()), p.door); }
+  return turnTo(cur().sites[(h || (cur().lots || {})[p.door] || {}).s], p.door || (h && h.a));      /* 對不到是哪一棟的成交，量那個門牌自己的那一筆地 */
 }
-/* 從臨路那一邊的中間，垂直往地裡面的方向（長度 1） */
-function inward(s, ring) {
-  const len = Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]);
-  const ux = (s.b[0] - s.a[0]) / len;
-  const uy = (s.b[1] - s.a[1]) / len;
-  const cx = ring.reduce((t, p) => t + p[0], 0) / ring.length - s.mid[0];
-  const cy = ring.reduce((t, p) => t + p[1], 0) / ring.length - s.mid[1];
-  const side = -uy * cx + ux * cy > 0 ? 1 : -1;
-  return [-uy * side, ux * side];
+/* 面寬講點到的那個門牌的那條路：同一塊地兩面臨路，店在另一條路上的就換那一面當門面。巷子裡的寫門牌自己的巷子（資料裡只寫「某某路的巷子」） */
+function turnTo(s, door) {
+  const m = /^(?:..區)?(.+?(?:大道|路|街)(?:[一二三四五六七八九十]+段)?)(\d+巷)?(\d+弄)?/.exec(door || '');
+  if (!s || !m || !s.w) { return s || null; }
+  s.turns = s.turns || {};
+  const key = m[1] + (m[2] || '') + (m[3] || '');
+  if (!s.turns[key]) {
+    const own = m[1] + (m[2] ? '的巷子' : '');
+    const same = s.road === own ? null : (s.more || []).filter((f) => f.road === own && !f.cut && (f.f || []).length).sort((a, b) => b.w - a.w)[0];
+    const t = { ...s, laid: null, deep: undefined, frame: null, near: same ? same.road : s.road };
+    if (same) {
+      const { dir, road: r, w, f, full, side, how } = s;
+      Object.assign(t, { full: undefined, side: undefined, how: 'road' }, same, { more: [{ dir, road: r, w, f, full, side, how }, ...s.more.filter((q) => q !== same)] });
+      if (t.p) { t.p = laid(t).y1; }                                                 /* 從這一面往裡面，最深的地方 */
+    }
+    if (m[2] && t.road.endsWith('的巷子')) { t.road = key; }
+    s.turns[key] = t;
+  }
+  return s.turns[key];
 }
-const go = (p, v, len) => [p[0] + v[0] * len, p[1] + v[1] * len];
-/* 深度的牌子放哪裡：在深度線上、不然在線的旁邊，找一個在畫面上不會跟面寬牌子疊在一起的地方 */
-function clearSpot(a, v, w, len, fronts, phone) {
-  const cam = camera('size');
-  const px = $('map').getBoundingClientRect().height / (0.63 * cam.range);           /* 一公尺在畫面上大約幾點 */
-  const h = cam.heading * Math.PI / 180;
-  const apart = (p) => Math.min(9, ...fronts.map((q) => {
-    const e = (p[0] - q[0]) * px;
-    const n = (p[1] - q[1]) * px;
-    return Math.max(Math.abs(e * Math.cos(h) - n * Math.sin(h)) / (phone ? 82 : 130), Math.abs(e * Math.sin(h) + n * Math.cos(h)) * Math.cos(cam.tilt * Math.PI / 180) / 38);
-  }));
-  const spots = [];
-  for (const aside of [0, 42 / px, -42 / px]) { for (const k of [0.55, 0.7, 0.85, 0.4, 0.25]) { spots.push(go(go(a, v, len * k), w, aside)); } }
-  return spots.find((p) => apart(p) >= 1) || spots.reduce((x, y) => (apart(y) > apart(x) ? y : x));
+/* 寫的不是剛好這一棟的，數字旁邊就要講。牌子上另外寫一行；卡片下一行本來就有寫蓋在幾筆地上 */
+const wholeLot = (p) => { const h = p && homeOf(p); return Boolean(h && !h.t && h.w); };
+const cardSize = (p) => { const s = siteOf(p); return `${sizeText(s)}${wholeLot(p) ? '（整筆地）' : s.note ? '（只量這一筆地）' : ''}`; };
+/* 卡片上的尺寸：括號裡的補充、量不出來的原因，矮的手機先不寫（tall），資料頁有 */
+function dimLine(p) {
+  const has1 = Boolean(siteOf(p));
+  const line = node('span', p && !homeOf(p) && !has1 ? 'more dims' : 'dim');
+  for (const t of (has1 ? cardSize(p) : noSize(p)).split(/(（[^）]*）|^[^，]*，(?=量不出))/)) { if (t) { line.append(node('i', /^（|^[^對]*，$/.test(t) ? 'tall' : '', t)); } }
+  return line;
 }
+const plateLines = (p) => { const s = siteOf(p); return [wordsOf(p), sizeText(s) || '量不出尺寸', !s ? '' : wholeLot(p) ? '這是整筆地的尺寸' : s.n > 2 ? `${s.n} 筆地合起來量的` : ''].filter(Boolean); };
+/* 沒有尺寸的時候講為什麼：畫面上一定有一行，不要有的有、有的空著 */
+function noSize(p) {
+  const h = p && homeOf(p);
+  return !p || (h && h.t) ? cur().size.why || '量不出這塊地的尺寸。' : !h ? '圖上對不到是哪一棟，量不出尺寸。' : h.on ? (h.w ? '這塊地太大或形狀太特別，量不出尺寸。' : '地籍圖不夠清楚，量不出這塊地的尺寸。') : '看不出這一棟蓋在哪一筆地上，量不出尺寸。';
+}
+function sizeText(s, about) {
+  if (!s) { return ''; }
+  const k = about ? '約' : '';
+  const deep = deepOf(s);
+  if (deep) { return `面寬${k} ${m1(s.w)}${innerWide(s) ? `（裡面約 ${m1(innerWide(s))}）` : ' '}× 深${k} ${m1(deep.len)} 公尺`; }
+  const frame = s.box ? `外框${k} ${m1(s.box[0])} × ${m1(s.box[1])} 公尺` : '';
+  return !s.w ? frame : frame ? `臨路${k} ${m1(s.w)}，${frame}` : `臨路${k} ${m1(s.w)} 公尺`;
+}
+function sizeMore(s, h) {
+  const deep = deepOf(s);
+  const inner = innerWide(s);
+  const cut = s.full * 0.9 > s.w;                                                    /* 在路口，轉角切掉一塊 */
+  const more = (s.more || []).map((f) => `${f.dir}側${f.road ? `（${f.road}）` : ''}約 ${m1(f.w)} 公尺${f.cut ? '的路口轉角' : ''}`).join('、');
+  return [h && !h.t && h.w && '這是整筆地的尺寸，這一棟只占其中一部分。', s.w && `門面朝${s.dir}${s.road ? `，臨${s.road}` : ''}${more ? `；${more}也臨路` : ''}。`,
+    cut && `在路口，轉角切掉一塊，${inner ? `門面只剩 ${m1(s.w)} 公尺，裡面約 ${m1(inner)} 公尺寬` : `切掉以前面寬約 ${m1(s.full)} 公尺`}。`,
+    !cut && inner && `路邊那一段比較窄，裡面約 ${m1(inner)} 公尺寬。`,
+    s.side > s.w + 0.5 && `這一邊全長約 ${m1(s.side)} 公尺，看得出來臨路的是其中 ${m1(s.w)} 公尺。`,
+    deep && (deep.len < s.p * 0.9 ? `地不方正，最深的地方約 ${m1(s.p)} 公尺。` : deep.part < 0.7 ? '地不方正，有一部分沒有這麼深。' : ''), s.w && !deep && '地不方正，寫不出一個深度，所以寫外框的短邊和長邊。',
+    { strip: '跟路之間隔一條窄地。', maybe: '臨的是不是路，要現場確認。', none: '圖上看不出臨哪一條路。' }[s.how], s.n > 1 && `這一棟蓋在 ${s.n} 筆地上，合起來量的。`, s.note].filter(Boolean);
+}
+/* 圖下面那一條。矮的手機只留門面朝哪邊、是不是整筆地、要到現場量；其他的圖上有數字、資料頁有字，標成 tall 先不寫 */
+function stripMore(s, h) {
+  const out = [];
+  const add = (t, tall) => { if (t) { out.push(node('i', tall ? 'tall' : '', t)); } };
+  for (const t of sizeMore(s, h)) {
+    const m = /^(門面朝[^；]*)(；.*)?。$/.exec(t);
+    if (m) { add(m[1]); add(m[2], true); add('。'); } else if (t === s.note) { const at1 = t.indexOf('，') + 1; add(t.slice(0, at1), true); add(t.slice(at1)); } else { add(t, !/^(這是整筆地|臨的是不是路|圖上看不出)/.test(t)); }
+  }
+  add(MEASURED);
+  return out;
+}
+/* 把地轉成門面在下面：x 沿著門面往右、y 往地裡面。to 轉過去、back 轉回來 */
+function laid(s) {
+  if (s.laid) { return s.laid; }
+  const all = s.rings.flat();
+  let o = all[0];
+  let v = [0, 1];
+  if ((s.f || []).length) {
+    const size = (e) => Math.hypot(e[2] - e[0], e[3] - e[1]);
+    const e = s.f.reduce((a, b) => (size(b) > size(a) ? b : a));
+    o = [e[0], e[1]];
+    v = [-(e[3] - e[1]) / size(e), (e[2] - e[0]) / size(e)];
+    const deep = all.map((q) => (q[0] - o[0]) * v[0] + (q[1] - o[1]) * v[1]);
+    if (Math.max(...deep) < -Math.min(...deep)) { v = [-v[0], -v[1]]; }              /* 地在哪一邊，哪一邊就是裡面 */
+  }
+  const u = [v[1], -v[0]];
+  const to = (q) => [(q[0] - o[0]) * u[0] + (q[1] - o[1]) * u[1], (q[0] - o[0]) * v[0] + (q[1] - o[1]) * v[1]];
+  const back1 = (q) => [o[0] + u[0] * q[0] + v[0] * q[1], o[1] + u[1] * q[0] + v[1] * q[1]];
+  const pts = all.map(to);
+  const lines = (f) => (f || []).map((e) => [to([e[0], e[1]]), to([e[2], e[3]])]);
+  const xs = pts.map((q) => q[0]);
+  const ys = pts.map((q) => q[1]);
+  s.laid = { v, back: back1, rings: s.rings.map((r) => r.map(to)), x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys), face: lines(s.f),
+    more: (s.more || []).filter((f) => (f.f || []).length).map((f) => ({ ...f, face: lines(f.f) })) };
+  return s.laid;
+}
+/* 一條邊的中間，和它往地外面的方向 */
+function outward(l, face) {
+  const e = face.reduce((a, b) => (Math.hypot(b[1][0] - b[0][0], b[1][1] - b[0][1]) > Math.hypot(a[1][0] - a[0][0], a[1][1] - a[0][1]) ? b : a));
+  const len = Math.hypot(e[1][0] - e[0][0], e[1][1] - e[0][1]) || 1;
+  const mid = [(e[0][0] + e[1][0]) / 2, (e[0][1] + e[1][1]) / 2];
+  const n = [-(e[1][1] - e[0][1]) / len, (e[1][0] - e[0][0]) / len];
+  const k = n[0] * (mid[0] - (l.x0 + l.x1) / 2) + n[1] * (mid[1] - (l.y0 + l.y1) / 2) < 0 ? -1 : 1;
+  return { mid, n: [n[0] * k, n[1] * k] };
+}
+/* 從門面往裡走，大部分有多深（len），和那一條線畫在哪裡（a 到 b）。
+   門面上取 41 個點，各往裡走到出去為止；地是斜的就順著地的方向走。一半以上的門面走得到最深的地方，就寫最深的；
+   不然看中間值：一半以上的門面都差不多這麼深才算數。都不是的（太不規則）回 null */
+function deepOf(s) {
+  if (s.deep !== undefined) { return s.deep; }
+  s.deep = null;
+  const l = s.p && s.w && !s.odd ? laid(s) : { face: [] };
+  if (!l.face.length) { return null; }
+  const all = l.face.map((e) => [e, Math.hypot(e[1][0] - e[0][0], e[1][1] - e[0][1])]);
+  const whole = all.reduce((sum, e) => sum + e[1], 0);
+  const starts = Array.from({ length: 41 }, (_, i) => {
+    let far = whole * (i + 0.5) / 41;
+    const [e, len] = all.find((q) => { if (far <= q[1]) { return true; } far -= q[1]; return false; }) || all[all.length - 1];
+    return [e[0][0] + (e[1][0] - e[0][0]) * far / len, e[0][1] + (e[1][1] - e[0][1]) * far / len];
+  });
+  const walk = (q, dx, dy) => {                                                     /* 從 q 往 (dx, dy) 走幾公尺才走出這塊地 */
+    const parts = l.rings.flatMap((r) => {
+      const ts = r.flatMap((a, i) => {
+        const b = r[(i + 1) % r.length];
+        const m = (a[0] - q[0]) * dy - (a[1] - q[1]) * dx;
+        const n = (b[0] - q[0]) * dy - (b[1] - q[1]) * dx;
+        return (m > 0) !== (n > 0) ? [((a[0] + (b[0] - a[0]) * m / (m - n)) - q[0]) * dx + ((a[1] + (b[1] - a[1]) * m / (m - n)) - q[1]) * dy] : [];
+      }).sort((a, b) => a - b);
+      return ts.flatMap((v, i) => (i % 2 ? [[ts[i - 1], v]] : []));
+    }).sort((a, b) => a[0] - b[0]);
+    let end = 0;
+    for (const [from, to] of parts) { if (from <= end + 0.5) { end = Math.max(end, to); } }      /* 兩筆地中間差一點點的，算連著 */
+    return end;
+  };
+  /* 直直往裡走；地是斜的，就順著長的那幾條地界走 */
+  const ways = [[0, 1]];
+  for (const r of l.rings) {
+    r.forEach((a, i) => {
+      const b = r[(i + 1) % r.length];
+      const len1 = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const k = b[1] < a[1] ? -1 : 1;
+      if (len1 >= s.p * 0.5 && Math.abs(b[1] - a[1]) > len1 * 0.77) { ways.push([(b[0] - a[0]) / len1 * k, (b[1] - a[1]) / len1 * k]); }
+    });
+  }
+  let best = null;
+  for (const [dx, dy] of ways) {
+    const runs = starts.map((q) => walk(q, dx, dy) * dy);                            /* 算跟門面垂直的深度，斜斜走的才不會比較長 */
+    const mid = [...runs].sort((a, b) => a - b)[20];
+    if (!best || mid > best.mid * 1.04) { best = { dx, dy, runs, mid }; }
+  }
+  const { dx, dy, runs, mid } = best;
+  const part = (ok) => runs.filter(ok).length / runs.length;
+  const len = part((v) => v >= s.p * 0.88) >= 0.5 && Math.max(...runs) >= s.p * 0.94 ? s.p : part((v) => Math.abs(v - mid) <= mid * 0.12) >= 0.5 ? mid : 0;
+  const inner = len && innerOf(s, len);
+  if (!len || len < s.p * 0.65 || Math.max(s.w, inner) * len < areaOf(s) * 0.6 || s.w * len > areaOf(s) * 1.6) { return null; }      /* 後面還深很多、乘起來跟真的面積差很多的（L 形、三角形）：寫一個面寬、一個深度會誤會 */
+  let at1 = -1;                                                                      /* 畫在離門面中間最近、剛好那麼深的地方；都比較深就畫到那個數字為止 */
+  for (const most of [1.06, 99]) { for (let k = 0; k <= 40 && at1 < 0; k += 1) { const i = 20 + (k % 2 ? 1 : -1) * Math.ceil(k / 2); if (runs[i] >= len * 0.94 && runs[i] <= len * most) { at1 = i; } } }
+  if (at1 < 0) { at1 = runs.indexOf(Math.max(...runs)); }
+  const q = starts[at1];
+  const end = runs[at1] > len * 1.06 ? len : runs[at1];
+  s.deep = { len, inner, a: q, b: [q[0] + dx * end / dy, q[1] + end], part: part((v) => v >= s.p * 0.88) };
+  return s.deep;
+}
+/* 門面往裡面 far 公尺，跟門面平行切很多刀，大部分有多寬（斜的地不能拿左右兩頭相減） */
+function innerOf(s, far) {
+  const cuts = Array.from({ length: 21 }, (_, i) => {
+    const y = far * (i + 0.5) / 21;
+    return laid(s).rings.reduce((sum, r) => {
+      const xs = r.flatMap((a, j) => { const b = r[(j + 1) % r.length]; return (a[1] > y) !== (b[1] > y) ? [a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1])] : []; }).sort((a, b) => a - b);
+      return sum + xs.reduce((t, v, j) => (j % 2 ? t + v - xs[j - 1] : t), 0);
+    }, 0);
+  }).sort((a, b) => a - b);
+  return cuts[10];
+}
+/* 門面窄、裡面寬的（路口切掉一角最多）：只寫門面會以為店面很小，裡面多寬也要寫。差不多寬的回 0 */
+const innerWide = (s) => { const { inner } = deepOf(s) || {}; return inner > s.w * 1.2 && inner > s.w + 0.5 ? inner : 0; };
+const areaOf = (s) => s.rings.reduce((sum, r) => sum + Math.abs(r.reduce((t, a, i) => { const b = r[(i + 1) % r.length]; return t + a[0] * b[1] - b[0] * a[1]; }, 0)) / 2, 0);
+/* 剛好包住整塊地、最小的長方形（外框）：短的兩邊、長的兩邊 */
+function frameOf(s) {
+  if (s.frame) { return s.frame; }
+  const pts = laid(s).rings.flat().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const half = (list) => list.reduce((out, q) => { while (out.length > 1 && (out[out.length - 1][0] - out[out.length - 2][0]) * (q[1] - out[out.length - 2][1]) - (out[out.length - 1][1] - out[out.length - 2][1]) * (q[0] - out[out.length - 2][0]) <= 0) { out.pop(); } out.push(q); return out; }, []);
+  const hull = [...half(pts).slice(0, -1), ...half([...pts].reverse()).slice(0, -1)];
+  let best = null;
+  hull.forEach((a, i) => {
+    const b = hull[(i + 1) % hull.length];
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (len < 0.05) { return; }
+    const u = [(b[0] - a[0]) / len, (b[1] - a[1]) / len];
+    const us = hull.map((q) => q[0] * u[0] + q[1] * u[1]);
+    const vs = hull.map((q) => q[1] * u[0] - q[0] * u[1]);
+    const box = [Math.min(...us), Math.max(...us), Math.min(...vs), Math.max(...vs)];
+    const area = (box[1] - box[0]) * (box[3] - box[2]);
+    if (!best || area < best.area - 1e-6) { best = { area, at: [[0, 2], [1, 2], [1, 3], [0, 3]].map(([x, y]) => [box[x] * u[0] - box[y] * u[1], box[x] * u[1] + box[y] * u[0]]), long: box[1] - box[0] > box[3] - box[2] }; }
+  });
+  const [p0, p1, p2, p3] = best.at;
+  const pairs = [[[p0, p1], [p2, p3]], [[p1, p2], [p3, p0]]];
+  s.frame = { ring: best.at, short: pairs[best.long ? 1 : 0], long: pairs[best.long ? 0 : 1] };
+  return s.frame;
+}
+/* 外框往外放大 m 公尺 */
+function grow(ring, m) {
+  const n = ring.length;
+  const turn = ring.reduce((sum, p, i) => { const q = ring[(i + 1) % n]; return sum + p[0] * q[1] - q[0] * p[1]; }, 0) > 0 ? 1 : -1;
+  const side = (p, q) => { const len = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [(q[1] - p[1]) / len * turn, -(q[0] - p[0]) / len * turn]; };
+  return ring.map((p, i) => {
+    const a = side(ring[(i + n - 1) % n], p);
+    const b = side(p, ring[(i + 1) % n]);
+    const k = m / Math.max(0.5, (1 + a[0] * b[0] + a[1] * b[1]));                 /* 尖角不要衝出去太遠 */
+    return [p[0] + (a[0] + b[0]) * k, p[1] + (a[1] + b[1]) * k];
+  });
+}
+/* 看尺寸：把那塊地上的房子拿掉、露出地面，從正上方看。線全部畫在地上，不畫在屋頂 */
 function drawSize() {
   if (!map) { return; }
-  const z = cur().size;
-  const sized = (z.ring || []).length > 2;
-  if (!sized) { st.plan = false; }
-  const plan = st.size && st.plan;
-  for (const b of document.querySelectorAll('.size-go')) { b.textContent = plan ? '把房子放回來' : '看尺寸'; }
-  $('v-size').hidden = !sized;
+  const s = st.plan ? siteOf(picked()) : null;
+  if (!s) { swap('size', []); labels(); return; }
+  const d = cur();
+  const l = laid(s);
+  const h = picked() && homeOf(picked());
+  const px = $('map').getBoundingClientRect().height / (0.63 * camera('size').range);      /* 一公尺在畫面上是幾點 */
   const list = [];
-  const fronts = [];                                                               /* 面寬的牌子放在哪裡 */
-  const phone = PHONE.matches;                                                       /* 手機的圖小，牌子只寫數字；完整的寫在下面那一條 */
-  if (st.size && sized) {
-    if (plan) {
-      for (const ring of z.flat.length ? z.flat : [z.ring]) {                       /* 整棟一起拿掉（有的房子蓋在好幾筆地上），不要剩半棟 */
-        const flat = new lib.FlattenerElement();
-        flat.path = ring.map((p) => at(cur(), p));
-        list.push(flat);
-      }
-      const floor = new lib.Polygon3DElement({ altitudeMode: 'CLAMP_TO_GROUND', fillColor: 'rgba(255, 247, 222, 0.94)', strokeColor: '#1c211f', strokeWidth: 5, zIndex: 20 });
-      floor.path = z.ring.map((p) => at(cur(), p));
-      list.push(floor);
+  const ground = (pts, color, width, layer) => {
+    const el = new lib.Polyline3DElement({ altitudeMode: 'CLAMP_TO_GROUND', strokeColor: color, strokeWidth: width, zIndex: layer, drawsOccludedSegments: true });
+    el.path = pts.map((q) => at(d, l.back(q)));
+    list.push(el);
+  };
+  if (!meta.places[st.i].flat) {
+    for (const ring of s.flat && s.flat.length ? s.flat : [...s.rings, ...(h ? [h.ring] : [])].map((r) => grow(r, 0.8))) {      /* 整棟一起拿掉，不要剩半棟 */
+      const flat = new lib.FlattenerElement();
+      flat.path = ring.map((q) => at(d, q));
+      list.push(flat);
     }
-    z.fronts.forEach((f) => {
-      const s = z.sides.find((e) => e.id === f.side);
-      if (!s || !s.a) { return; }
-      const v = inward(s, z.ring);
-      const door = onGround([s.a, s.b], '#e8401c', plan ? 14 : 10, 24);
-      door.drawsOccludedSegments = plan;                                          /* 門口的雨遮、招牌會擋住地上那條線，看尺寸的時候要透得過去 */
-      list.push(door);
-      if (!plan) { return; }
-      const big = Math.max(...z.sides.map((e) => e.len));
-      fronts.push(go(s.mid, v, -Math.max(3, big * 0.08)));
-      list.push(chip(fronts[fronts.length - 1], phone ? `寬 ${m1(f.len)}` : `面寬 ${m1(f.len)} 公尺`, 'front'));
+  }
+  for (const ring of s.rings) {
+    const floor = new lib.Polygon3DElement({ altitudeMode: 'CLAMP_TO_GROUND', fillColor: 'rgba(255, 247, 222, 0.94)', strokeColor: '#1c211f', strokeWidth: 5, zIndex: 20, drawsOccludedSegments: true });
+    floor.path = ring.map((q) => at(d, q));
+    list.push(floor);
+  }
+  for (const e of l.more.flatMap((f) => f.face)) { ground(e, '#e8401c', 9, 23); }
+  for (const e of l.face) { ground(e, '#e8401c', 15, 24); }
+  /* 牌子：[中心, 寬, 高]，單位是畫面上的點；互相蓋住就換位置 */
+  const put = [];
+  const shown = $('map').getBoundingClientRect();
+  const look = [(l.x0 + l.x1) / 2 * px, ((l.y0 + l.y1) / 2 - shown.height / px * 0.03) * px];      /* 畫面正中間是哪裡 */
+  const seen = (q) => Math.abs(q[0][0] - look[0]) + q[1] / 2 < shown.width / 2 - 5 && Math.abs(q[0][1] - look[1]) + q[2] / 2 < shown.height / 2 - 5;
+  const free = (q) => put.every((o) => Math.abs(o[0][0] - q[0][0]) > (o[1] + q[1]) / 2 + 3 || Math.abs(o[0][1] - q[0][1]) > (o[2] + q[2]) / 2 + 3);
+  const chip = (text, small, cls, spots, extra) => {
+    const wide = Math.max(...[[text, 16.5, 9.5], [small || '', 13.5, 8]].map(([t, a, b]) => [...t].reduce((sum, c) => sum + (c.charCodeAt(0) > 255 ? a : b), 0))) + 24;
+    const high = small ? 46 : 29;
+    const boxes = spots(wide, high).map((q) => [q, wide, high]);
+    const good = boxes.findIndex((q) => free(q) && seen(q));
+    if (extra && small && (good < 0 || good > 1)) { chip(text, '', cls, spots, true); return; }      /* 外面放不下兩行的，路名不寫（下面那一條有寫） */
+    if (extra && good < 0) { return; }                                               /* 另一面臨路的，真的沒地方就不放，不要蓋住面寬和深度 */
+    const spot = boxes[good] || boxes.find(free) || boxes[0];
+    put.push(spot);
+    const el = new lib.MarkerElement({ position: at(d, l.back([spot[0][0] / px, spot[0][1] / px]), 0.5), altitudeMode: 'RELATIVE_TO_GROUND', anchorLeft: '-50%', anchorTop: '-50%' });
+    const c = node('div', `chip ${cls}`, text);
+    if (small) { c.append(node('small', '', small)); }
+    el.append(c);
+    list.push(el);
+  };
+  const beside = (face) => (wide, high) => {
+    const { mid, n } = outward(l, face);
+    const half = Math.abs(n[0]) * wide / 2 + Math.abs(n[1]) * high / 2;
+    return [half + 8, half + 30, -half - 8, half + 60].map((far) => mid.map((v, i) => v * px + n[i] * far));      /* 先放地外面，放不下就放地裡面 */
+  };
+  const unit = PHONE.matches ? '' : ' 公尺';
+  if (l.face.length) { chip(`${deepOf(s) ? '面寬' : '臨路'} ${m1(s.w)}${unit}`, s.road, 'front', beside(l.face)); } else {
+    chip(sizeText(s), '', '', () => [[(l.x0 + l.x1) / 2 * px, (l.y0 + l.y1) / 2 * px]]);
+  }
+  const deep = deepOf(s);
+  if (!deep && l.face.length && s.box) {                                             /* 不規則的地寫不出深度：畫外框，兩個邊各標一個 */
+    const box = frameOf(s);
+    ground([...box.ring, box.ring[0]], '#56605b', 3, 21);
+    for (const [edges, v] of [[box.long, s.box[1]], [box.short, s.box[0]]]) { chip(`外框 ${m1(v)}${unit}`, '', 'deep', (wide, high) => edges.flatMap((e) => beside([e])(wide, high).slice(0, 2)), true); }
+  }
+  if (deep) {                                                                        /* 深度：兩頭有箭頭的尺寸線，一定畫在地裡面 */
+    const far = Math.hypot(deep.b[0] - deep.a[0], deep.b[1] - deep.a[1]) || 1;
+    const [dx, dy] = [(deep.b[0] - deep.a[0]) / far, (deep.b[1] - deep.a[1]) / far];
+    const on1 = (k, side = 0) => [deep.a[0] + dx * far * k + dy * side, deep.a[1] + dy * far * k - dx * side];
+    const t = Math.min(9 / px / far, 0.25);
+    for (const e of [[on1(0.02), on1(0.98)], [on1(0.02 + t, -t * far * 0.7), on1(0.02), on1(0.02 + t, t * far * 0.7)], [on1(0.98 - t, -t * far * 0.7), on1(0.98), on1(0.98 - t, t * far * 0.7)]]) { ground(e, '#1c211f', 5, 26); }
+    chip(`深 ${m1(deep.len)}${unit}`, '', 'deep', (wide, high) => {
+      const along = [0.5, 0.6, 0.7, 0.4, 0.8].map((k) => on1(k).map((v) => v * px));
+      const next = [12, 60].flatMap((gap) => [0.5, 0.8].flatMap((y) => [1, -1].map((k) => on1(y, k * (wide / 2 + gap) / px).map((v) => v * px))));
+      return far * px > high + 44 ? [...along, ...next] : [...next, ...along];        /* 線太短，牌子放旁邊才看得到線 */
     });
-    if (plan && z.deep) {                                                          /* 深度：兩頭有箭頭的尺寸線（角間只畫門面那一邊的，不然會打架） */
-      const len = Math.hypot(z.deep.b[0] - z.deep.a[0], z.deep.b[1] - z.deep.a[1]);
-      const v = [(z.deep.b[0] - z.deep.a[0]) / len, (z.deep.b[1] - z.deep.a[1]) / len];
-      const w = [-v[1], v[0]];
-      const from = go(z.deep.a, v, len * 0.03);
-      const to = go(z.deep.a, v, len * 0.97);
-      const t = Math.min(1.6, len * 0.08);
-      for (const pts of [[from, to], [go(go(from, v, t), w, t * 0.7), from, go(go(from, v, t), w, -t * 0.7)], [go(go(to, v, -t), w, t * 0.7), to, go(go(to, v, -t), w, -t * 0.7)]]) {
-        list.push(onGround(pts, '#1c211f', 5, 26));
-      }
-      list.push(chip(clearSpot(z.deep.a, v, w, len, fronts, phone), phone ? `深 ${m1(z.deep.len)}` : `深 ${m1(z.deep.len)} 公尺`, 'deep'));
+  }
+  for (const f of l.more) { chip(`${m1(f.w)}${unit}`, f.road, 'front', beside(f.face), true); }
+  swap('size', list);
+  labels();
+}
+/* 照地籍圖畫的尺寸圖（門面在下面），資料裡用；Google 的圖看不到也看得到這一張 */
+function planPicture(s) {
+  const own = laid(s);
+  const box = !deepOf(s) && s.box ? frameOf(s) : null;                               /* 不規則的地：外框用虛線畫，兩個邊各標一個 */
+  const all = [...own.rings.flat(), ...(box ? box.ring : [])];
+  const [xs, ys] = [all.map((q) => q[0]), all.map((q) => q[1])];
+  const l = { ...own, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+  const W = PHONE.matches ? Math.min(350, window.innerWidth - 28) : 360;
+  const sides = l.more.map((f) => ({ ...f, ...outward(l, f.face) }));
+  const busy = (k) => sides.some((f) => f.n[0] * k > 0.7);
+  const far = (deepOf(s) || {}).len || 0;
+  const top = sides.some((f) => f.n[1] > 0.7) || box ? 34 : 14;
+  const foot = l.face.length ? (s.road ? 54 : 34) : 14;
+  const wide = l.x1 - l.x0;
+  const inside = far && busy(1) && busy(-1) && Math.min(W - 168, wide * (300 - top - foot) / Math.max(1, l.y1 - l.y0)) >= 90;      /* 左右都臨路：地夠寬就把深度畫在裡面 */
+  const deep = far && !inside ? (busy(1) && !busy(-1) ? -1 : 1) : 0;                 /* 深度寫在哪一邊：另一面臨路的對面；都臨路又很窄的，寫在右邊那個數字的外面 */
+  const gap = busy(1) ? 82 : 14;                                                     /* 深度那條線離地多遠 */
+  const room = (k) => (deep === k ? (k > 0 ? gap : 14) + (far >= 100 ? 84 : 72) : busy(k) || box ? 78 : 18);
+  const k1 = Math.min((W - room(1) - room(-1)) / Math.max(1, l.x1 - l.x0), (300 - top - foot) / Math.max(1, l.y1 - l.y0));
+  const H = Math.round((l.y1 - l.y0) * k1 + top + foot);
+  const left = room(-1) + (W - room(1) - room(-1) - (l.x1 - l.x0) * k1) / 2;
+  const X = (x) => Math.round((left + (x - l.x0) * k1) * 10) / 10;
+  const Y = (y) => Math.round((H - foot - (y - l.y0) * k1) * 10) / 10;
+  const make = (tag, attrs, text) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(attrs)) { e.setAttribute(k, v); } if (text) { e.textContent = text; } return e; };
+  const pic = make('svg', { class: 'lot-plan', width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': sizeText(s, true) });
+  const line = (pts, color, width) => pic.append(make('polyline', { points: pts.map((q) => `${X(q[0])},${Y(q[1])}`).join(' '), fill: 'none', stroke: color, 'stroke-width': width, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+  /* 字：[左邊, 底, 寬, 高]。不超出圖外，跟已經寫的重疊就往上下、左右挪；線都畫完才寫，字的外圍留一圈白，壓到線也看得清楚 */
+  const put = [];
+  const word = (x, y, text, color, size, side = 0) => {
+    const w = [...text].reduce((sum, c) => sum + (c.charCodeAt(0) > 255 ? size : size * 0.57), 0);
+    const from = side > 0 ? x : side < 0 ? x - w : x - w / 2;
+    const tries = [0, 34, -34, 60, -60].flatMap((dx) => [0, 18, -18, 36, -36].map((dy) => [Math.min(W - w - 2, Math.max(2, from + dx)), y + dy]));
+    const free = ([u, v]) => v > size && v <= H - 2 && put.every((o) => u > o[0] + o[2] + 3 || u + w < o[0] - 3 || v - size > o[1] + 1 || v < o[1] - o[3] - 1);
+    const [left1, y1] = tries.find(free) || tries[0];
+    put.push([left1, y1, w, size]);
+    pic.append(make('text', { x: Math.round((left1 + w / 2) * 10) / 10, y: Math.round(y1 * 10) / 10, fill: color, 'font-size': size, 'text-anchor': 'middle', stroke: '#fff', 'stroke-width': 4, 'stroke-linejoin': 'round', 'paint-order': 'stroke' }, text));
+  };
+  for (const r of l.rings) { pic.append(make('polygon', { points: r.map((q) => `${X(q[0])},${Y(q[1])}`).join(' '), fill: '#fff7de', stroke: '#1c211f', 'stroke-width': 1.6, 'stroke-linejoin': 'round' })); }
+  if (box) { pic.append(make('polygon', { points: box.ring.map((q) => `${X(q[0])},${Y(q[1])}`).join(' '), fill: 'none', stroke: '#56605b', 'stroke-width': 1.5, 'stroke-dasharray': '6 4' })); }
+  for (const f of sides) { f.face.forEach((e) => line(e, '#e8401c', 5)); }
+  l.face.forEach((e) => line(e, '#e8401c', 7));
+  const arrow = (a, b) => {
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    const [dx, dy] = [(b[0] - a[0]) / len * 6 / k1, (b[1] - a[1]) / len * 6 / k1];
+    line([a, b], '#1c211f', 2);
+    for (const [q, k] of [[a, 1], [b, -1]]) { line([[q[0] + dx * k - dy * 0.7, q[1] + dy * k + dx * 0.7], q, [q[0] + dx * k + dy * 0.7, q[1] + dy * k - dx * 0.7]], '#1c211f', 2); }
+  };
+  const aside1 = deep > 0 ? l.x1 + gap / k1 : l.x0 - 14 / k1;
+  const best = deepOf(s);
+  if (inside) { arrow(best.a, best.b); } else if (deep) { arrow([aside1, 0], [aside1, far]); }
+  if (l.face.length) {
+    const { mid } = outward(l, l.face);
+    if (s.road) { word(X(mid[0]), H - 6, s.road, '#56605b', 15); }
+    word(X(mid[0]), Y(Math.min(...l.face.flat().map((q) => q[1]))) + 26, `${far ? '面寬' : '臨路'} ${m1(s.w)}`, '#b3311a', 18);
+  }
+  if (inside) {
+    word(Math.min(X(l.x1) - 38, Math.max(X(l.x0) + 38, X((best.a[0] + best.b[0]) / 2))), Y((best.a[1] + best.b[1]) / 2) + 6, `深 ${m1(far)}`, '#1c211f', 18);
+  } else if (deep) { word(X(aside1) + deep * 9, Y(far / 2) + 6, `深 ${m1(far)}`, '#1c211f', 18, deep); }
+  for (const f of sides) {
+    const [x, y] = [X(f.mid[0]), Y(f.mid[1])];
+    if (Math.abs(f.n[0]) > 0.7) { word(x + f.n[0] * 12, y + 5, m1(f.w), '#b3311a', 16, f.n[0]); } else { word(x, y - 10, m1(f.w), '#b3311a', 16); }      /* 跟門面同一邊的也寫在線上面，下面要留給面寬 */
+  }
+  if (box) {
+    for (const [edges, v] of [[box.long, s.box[1]], [box.short, s.box[0]]]) {
+      const spots = edges.map((e) => outward(l, [e])).sort((a, b) => a.n[1] - b.n[1] || Math.abs(b.n[0]) - Math.abs(a.n[0]));      /* 右邊、上面的先，下面要留給臨路那一面 */
+      const { mid, n } = spots[spots.length - 1];
+      if (Math.abs(n[0]) > 0.7) { word(X(mid[0]) + n[0] * 12, Y(mid[1]) + 5, m1(v), '#1c211f', 16, n[0]); } else { word(X(mid[0]), Y(mid[1]) + (n[1] > 0 ? -10 : 20), m1(v), '#1c211f', 16); }
     }
   }
-  if (plan) { for (const el of list) { if ('drawsOccludedSegments' in el) { el.drawsOccludedSegments = true; } } }
-  swap('size', list);
-  swap('hint', []);
-  if (wasBare !== bare()) { wasBare = bare(); drawRents(); drawShops(); drawPlaces(); }
-  labels();
-  for (const el of drawn.target) {                                                /* 房子拿掉的時候，框、大頭針、牌子一起收 */
-    if (plan && el.isConnected) { el.remove(); } else if (!plan && !el.isConnected) { map.append(el); }
-  }
+  return pic;
 }
-/* 滑到尺寸表的某一行：圖上那一邊亮起來 */
-function lightSide(s) {
-  if (!map || !s.a) { return; }
-  const el = onGround([s.a, s.b], '#00a8ff', 18, 40);
-  el.drawsOccludedSegments = true;
-  swap('hint', [el, chip(s.mid, `${s.dir}側 ${m1(s.len)} 公尺`, '')]);
+const faceOf = (s) => (Math.atan2(laid(s).v[0], laid(s).v[1]) * 180 / Math.PI + 360) % 360;      /* 從門面往裡看是哪個方向 */
+/* 轉手機、拉視窗：正在看尺寸的，牌子和鏡頭照新的大小重排 */
+let refit = 0;
+function fitSize() {
+  refit = 0;
+  if (!st.plan || !map) { return; }
+  if (resting) { refit = -1; return; }                                               /* 圖停著：回來再排 */
+  drawSize();
+  aim(camera('size'));
 }
+let fitted = [window.innerWidth, window.innerHeight];
+window.addEventListener('resize', () => {
+  const now = [window.innerWidth, window.innerHeight];
+  if (now[0] === fitted[0] && Math.abs(now[1] - fitted[1]) < 140) { return; }        /* 手機的網址列收起來、跑出來：不要把他移過的圖又拉回去 */
+  fitted = now;
+  window.clearTimeout(refit);
+  refit = window.setTimeout(fitSize, 200);
+});
 function camera(kind) {
   const d = cur();
   const box = $('map').getBoundingClientRect();
-  const back = Math.max(1, 1.2 / Math.max(0.5, box.width / Math.max(1, box.height)));
-  if (kind === 'size' && (d.size.ring || []).length) {
-    const xs = d.size.ring.map((p) => p[0]);
-    const ys = d.size.ring.map((p) => p[1]);
-    const long = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
-    return { center: at(d, [(Math.max(...xs) + Math.min(...xs)) / 2, (Math.max(...ys) + Math.min(...ys)) / 2], 15), tilt: 32, range: Math.max(100, long * 3.3) * back, heading: d.facade ? (d.facade.deg + 180) % 360 : 0 };
+  const back1 = Math.max(1, 1.2 / Math.max(0.5, box.width / Math.max(1, box.height)));
+  const s = kind === 'size' ? siteOf(picked()) : null;
+  if (s) {
+    const l = laid(s);
+    const least = Math.min(48, Math.max(28, box.height / 9));                        /* 很矮的畫面（手機橫放）拉近一點，不然地比牌子還小 */
+    const see = Math.max(least, (l.y1 - l.y0) / 0.58, (l.x1 - l.x0) / 0.56 / Math.max(0.3, box.width / Math.max(1, box.height)));      /* 畫面從上到下放幾公尺：地占一半多，留地方給牌子 */
+    return { center: at(d, l.back([(l.x0 + l.x1) / 2, (l.y0 + l.y1) / 2 - see * 0.03]), 8), tilt: 0, range: see / 0.63, heading: faceOf(s) };
   }
   const c = at(d, [0, 0], 15);
-  return kind === 'top' ? { center: c, tilt: 0, range: 900 * back, heading: 0 } : { center: c, tilt: 60, range: 430 * Math.min(1.25, back), heading: d.facade ? (d.facade.deg + 180) % 360 : 0 };
+  return kind === 'top' ? { center: c, tilt: 0, range: 900 * back1, heading: 0 } : { center: c, tilt: 60, range: 430 * Math.min(1.25, back1), heading: d.facade ? (d.facade.deg + 180) % 360 : 0 };
 }
 const fly = (kind) => aim(camera(kind));
-/* 看尺寸：把房子拿掉、標面寬深度；再按一次放回來。講的是你查的門牌，所以先回到那一間 */
+/* 看尺寸：從正上方看這塊地，標面寬和深度；再按一次放回來。講的是現在選的那一棟 */
 function showSize() {
-  const plan = !st.plan;
-  if (PHONE.matches) {
-    if (!plan) { houseBack(); return; }
-    const [under, top] = layers();
-    nav([...under, ...top.filter((e) => e.t === 'map').slice(-1), { t: 'tool', strip: 'size' }], { stay: true });
-    planAt = stack.length;
-  } else if (plan) { toOrigin({ stay: true }); }
-  st.plan = plan;
-  st.size = true;
-  drawSize();
-  fly(plan ? 'size' : 'front');
-  lamps();
+  if (strip() === 'size') { closeStrip(); return; }
+  if (siteOf(picked())) { openStrip('size'); return; }
+  flash(noSize(picked()));
 }
-/* 手機：把房子放回來，尺寸那一條也收掉 */
-function houseBack() {
-  st.plan = false;
-  planAt = 0;
-  drawSize();
-  if (strip() === 'size') { closeStrip(); }
-  aim(camera('front'));
-  lamps();
-}
-/* 手機上面那五顆：關著→打開、下面換成它的那一條；那一條已經收起來→再叫出來；都開著→關掉 */
+/* 圖上面那五顆：關著→打開、下面換成它的那一條；那一條已經收起來→再叫出來；都開著→關掉 */
 const TOOLS = {
-  rent: () => { if (st.plan) { st.rent = true; houseBack(); } else { st.rent = !st.rent; drawRents(); } },
+  rent: () => { if (st.plan) { st.rent = true; closeStrip(); } else { st.rent = !st.rent; drawRents(); } },
   shops: () => {
     if (strip() !== 'shops') { openStrip('shops'); return; }
     placesTurn += 1;
@@ -1805,15 +2172,11 @@ const TOOLS = {
   sun: () => { const off = strip() === 'sun'; st.shadow = !off; if (off) { closeStrip(); } else { openStrip('sun'); } drawShadow(); },
   flow: () => { const off = strip() === 'flow'; st.heat = !off; if (off) { closeStrip(); } else { openStrip('flow'); } drawHeat(); },
 };
-/* 哪些打開了：手機的按鈕、電腦的勾勾、時間牌子一起更新 */
+/* 哪些打開了：按鈕、時間牌子一起更新 */
 function lamps() {
-  const lit = { rent: st.rent && !bare(), shops: (on.shops.size + on.places.size > 0 && !bare()) || strip() === 'shops', size: st.plan, sun: st.shadow, flow: st.heat };
+  const lit = { rent: st.rent && !bare(), shops: (on.shops.size + on.places.size > 0 && !bare()) || strip() === 'shops', size: st.plan, sun: (st.shadow && !st.plan) || strip() === 'sun', flow: (st.heat && !st.plan) || strip() === 'flow' };
   for (const b of $('tools').children) { b.setAttribute('aria-pressed', String(Boolean(lit[b.dataset.tool]))); }
-  $('s-rent').checked = st.rent;
-  $('s-size').checked = st.size;
-  $('s-shadow').checked = st.shadow;
-  $('s-heat').checked = st.heat;
-  $('when').hidden = !map || !st.shadow;
+  $('when').hidden = !map || !st.shadow || st.plan;
   for (const box of document.querySelectorAll('.picks')) { [...box.children].forEach((b, i) => { if (b.tagName === 'BUTTON') { b.setAttribute('aria-pressed', String(i === (want >= 0 ? want : st.i))); } }); }
 }
 
@@ -1845,13 +2208,14 @@ function words() {
   const b = document.createElement('b');
   b.className = lit ? 'lit' : '';
   const when = fact.spans.map((s) => `${s[0]} 到 ${s[1]}`).join('、');
+  const door = meta.places[st.i].door;                                               /* 日照只算了你查的門牌，選了別棟也要講清楚是哪裡 */
   if (PHONE.matches) {
     b.textContent = lit ? '曬得到' : '曬不到';
-    now.append('這一刻', b, when ? `｜${preset.label} ${when} 曬得到` : `｜${preset.label}整天都曬不到`);
+    now.append(picked() ? `${door}這一刻` : '這一刻', b, when ? `｜${preset.label} ${when} 曬得到` : `｜${preset.label}整天都曬不到`);
     return;
   }
   b.textContent = lit ? '曬得到太陽' : '曬不到太陽';
-  now.append('這一刻門面', b, `。${preset.label}這一天：${when ? `${when} 直接曬到` : '整天都沒有直接曬到'}。`);
+  now.append(`${door}的門面這一刻`, b, `。${preset.label}這一天：${when ? `${when} 直接曬到` : '整天都沒有直接曬到'}。`);
 }
 function seg(id, items, key, onPick) {
   const box = $(id);
@@ -1871,9 +2235,11 @@ function seg(id, items, key, onPick) {
   }
 }
 /* 西門町、士林這種地方 Google 只有平的照片，改用它的立體地圖 */
-const look = () => (meta.places[st.i].flat ? 'ROADMAP' : 'HYBRID');
+/* 看尺寸：一律用照片、不要 Google 的店名路名。立體地圖的房子拿不掉，會把地蓋住 */
+const look = () => (st.plan ? 'SATELLITE' : meta.places[st.i].flat ? 'ROADMAP' : 'HYBRID');
+function setLook() { if (map.mode !== look()) { map.mode = look(); } }
 function drawAll() {
-  if (map.mode !== look()) { map.mode = look(); }
+  setLook();
   drawTarget();
   drawRents();
   drawSize();
@@ -1903,7 +2269,6 @@ async function choose(i, note) {
   flash('');
   st.i = i;
   st.plan = false;
-  planAt = 0;
   sunNote = '';
   placesTurn += 1;
   on.places.clear();
@@ -1998,26 +2363,26 @@ function wire() {
     window.clearTimeout(timer);
     timer = window.setTimeout(drawShadow, 60);
   });
-  $('s-rent').addEventListener('change', (e) => { st.rent = e.target.checked; drawRents(); });
-  $('s-size').addEventListener('change', (e) => { st.size = e.target.checked; st.plan = false; drawSize(); });
-  $('s-shadow').addEventListener('change', (e) => { st.shadow = e.target.checked; drawShadow(); lamps(); });
-  $('s-heat').addEventListener('change', (e) => { st.heat = e.target.checked; drawHeat(); });
-  const leave = (kind) => { if (st.plan) { st.plan = false; drawSize(); } if (picked()) { toOrigin({ stay: true }); } fly(kind); };
+  const leave = (kind) => {                                                           /* 選了別棟就看那一棟，資料、街景都留著 */
+    nav(stack.filter((e) => e.strip !== 'size'), { stay: true });
+    const p = picked();
+    const s = p && kind === 'front' && siteOf(p);
+    if (!p) { fly(kind); } else { aim({ ...pickCamera(p, s && s.how !== 'none' ? faceOf(s) : undefined), ...(kind === 'top' ? { tilt: 0, heading: 0 } : {}) }); }
+  };
   $('v-front').addEventListener('click', () => leave('front'));
   $('v-top').addEventListener('click', () => leave('top'));
-  $('v-size').addEventListener('click', showSize);
-  $('v-street').addEventListener('click', () => { if (picked()) { pickStreet(picked()); } else { originStreet(); } });      /* 選了別棟，就看那一棟的 */
   $('where').addEventListener('click', openAddresses);
   for (const b of $('tools').children) { b.addEventListener('click', () => { TOOLS[b.dataset.tool](); lamps(); }); }
   $('strip-shut').addEventListener('click', closeStrip);
   const kinds = document.querySelector('.kinds');                                    /* 窄視窗用滑鼠：滾輪直接往右捲 */
   kinds.addEventListener('wheel', (e) => { if (!e.deltaX && kinds.scrollWidth > kinds.clientWidth) { kinds.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
-  for (const b of document.querySelectorAll('#data .back, #sv .back')) { b.addEventListener('click', back); }
+  $('data').querySelector('.back').addEventListener('click', back);
+  $('sv').querySelector('.back').addEventListener('click', () => { if (PHONE.matches) { back(); } else { nav(stack.filter((e) => e.t !== 'sv')); } });
 }
-/* 電腦按 Esc：先關街景，再放掉選的那一棟（跟按 × 一樣） */
+/* 電腦按 Esc：先關街景，再收圖下面那一條，再放掉選的那一棟（跟按 × 一樣） */
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || PHONE.matches) { return; }
-  if (last().t === 'sv') { back(); } else if (picked()) { toOrigin(); }
+  if (lastOf('sv')) { nav(stack.filter((x) => x.t !== 'sv')); } else if (strip()) { closeStrip(); } else if (picked()) { toOrigin(); }
 });
 /* 轉橫、改視窗大小，手機和電腦的版面互換：開著的頁能留就留，留不住的收掉 */
 PHONE.addEventListener('change', () => {
@@ -2027,9 +2392,14 @@ PHONE.addEventListener('change', () => {
   wide1 = !PHONE.matches;
   fillFolds();
   words();
+  /* 圖上選的那一棟、打開的那一條、街景留著，其他的頁收掉 */
+  const p = picked();
+  const tool = view().t === 'tool' ? [view()] : [];
+  const sv = PHONE.matches ? lastOf('sv') : last().t === 'sv' ? last() : null;
+  const pick1 = p ? [seat(p)] : [];
+  nav(PHONE.matches ? [...pick1, ...(sv ? [sv] : tool)] : [...pick1, ...(sv ? [sv] : []), ...tool]);
+  if (st.plan) { aim(camera('size')); }
   if (PHONE.matches) {
-    if (st.plan) { nav([...stack, { t: 'tool', strip: 'size' }]); planAt = stack.length; } else { nav(stack); }
-    drawSize();
     if (!stack.length && eye1) {                                                     /* 右邊正在看某一格：手機就停在那一頁 */
       nav([{ t: 'data' }]);
       $('folds').querySelector(`[data-key="${eye1.key}"]`).click();
@@ -2037,10 +2407,6 @@ PHONE.addEventListener('change', () => {
     }
     return;
   }
-  planAt = 0;
-  drawSize();
-  if (stack.some((e) => e.t === 'pick' && e !== view())) { stack = stack.filter((e) => e.t !== 'pick' || e === view()); }
-  nav(stack.filter((e) => ['pick', 'lot', 'sv'].includes(e.t)));
   const f = sec && partOf(sec);
   if (f) { f.open = true; }
   if (sec || eye1) { window.setTimeout(() => seek(sec || eye1.key, eye1), 60); }      /* 等那一格的內容排出來 */
@@ -2062,8 +2428,9 @@ async function unwrap(i) {
     const ys = ring.map((p) => p[1]);
     const box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
     const mid = [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2];
-    return { ...h, ring, box, mid, spot: inside(ring, box, mid) };
+    return { ...h, h: h.f ? h.h : Math.max(h.h, 14.6), ring, box, mid, spot: inside(ring, box, mid) };      /* 查不到樓層的，框照四層樓畫，不然會整個埋在房子裡 */
   });
+  d.sites = (d.sites || []).map((s) => oneName({ ...s, rings: s.r.map(outline) }));
   SAMPLES[i] = d;
 }
 /* 沒帶通行碼、通行碼不對、網路不通，要講清楚是哪一種 */
@@ -2102,10 +2469,12 @@ async function start() {
     sessionStorage.removeItem('sample');
     if (saved && meta.places[saved.i]) {
       for (const k of Object.keys(st)) { st[k] = saved[k]; }
+      st.plan = false;
       on.shops = new Set(saved.shops);
-      start1 = saved.cam;
+      start1 = saved.plan ? null : saved.cam;
     }
   } catch (e) { /* 沒有就從頭開始 */ }
+  $('strip').append($('ctl-shops'), $('ctl-sun'), $('ctl-flow'));
   ready1 = bring(st.i).then(() => { fillCard(); wire(); render(); return true; }, () => { fail('資料下載不下來，請確認網路再重新整理。'); return false; });
   if (!document.createElement('canvas').getContext('webgl2')) { fail('這個瀏覽器畫不出 3D 圖，請改用 Chrome 或 Safari 打開。'); return; }
   const tag = document.createElement('script');
