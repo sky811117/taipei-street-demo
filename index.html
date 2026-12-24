@@ -88,6 +88,38 @@ input[type="range"] { width: 100%; margin-top: 8px; accent-color: var(--plate); 
 .pop { max-width: 250px; padding: 2px 4px; font: 14px/1.5 "Microsoft JhengHei UI", "Microsoft JhengHei", sans-serif; color: #1c211f; }
 .pop b { display: block; font-size: 15px; }
 .pop small { display: block; margin-top: 3px; color: #56605b; }
+.fold { border-top: 1px solid var(--line); }
+.fold > summary { display: flex; align-items: center; gap: 8px; padding: 13px 2px; font-size: 17px; font-weight: 700; list-style: none; cursor: pointer; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::after { content: '＋'; margin-left: 4px; color: var(--plate); }
+.fold[open] > summary::after { content: '－'; }
+.fold > summary span { margin-left: auto; font-size: 14.5px; font-weight: 400; color: var(--ink-2); text-align: right; }
+.fold > div { padding-bottom: 16px; }
+.fold h3 { margin-top: 14px; padding-left: 8px; font-size: 15.5px; border-left: 4px solid var(--plate); }
+.fold p { margin-top: 6px; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; margin-top: 10px; background: var(--line); border: 1px solid var(--line); }
+.tiles div { padding: 8px 10px; background: #fff; }
+.tiles small { display: block; font-size: 12.5px; line-height: 1.45; color: var(--ink-2); }
+.tiles b { display: block; font-size: 18px; line-height: 1.35; }
+.alerts { margin: 8px 0 4px; list-style: none; }
+.alerts li { margin-top: 4px; padding: 4px 9px; font-size: 14.5px; color: var(--warn-ink); background: var(--warn-bg); border-left: 4px solid var(--warn-line); }
+.scroll { overflow-x: auto; margin-top: 8px; }
+.grid { width: 100%; border-collapse: collapse; font-size: 14px; }
+.grid caption { padding-bottom: 3px; text-align: left; font-size: 13.5px; color: var(--ink-2); }
+.grid th, .grid td { padding: 5px 7px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.grid th { font-size: 12.5px; font-weight: 400; white-space: nowrap; color: var(--ink-2); }
+.grid tr.go { cursor: pointer; }
+.grid tr.go td:nth-child(2) { color: var(--plate); text-decoration: underline; }
+.grid td.k { width: 6em; color: var(--ink-2); }
+.stat { margin-top: 8px; padding: 8px 10px; background: #f5f7f5; border: 1px solid var(--line); }
+.stat b { display: block; font-size: 18px; }
+.stat small { display: block; font-size: 13px; color: var(--ink-2); }
+.bar { display: grid; grid-template-columns: 7em 1fr 3em; align-items: center; gap: 6px; font-size: 14px; }
+.bar i { display: block; height: 12px; background: var(--plate); }
+#sv { position: absolute; inset: 0; z-index: 7; display: flex; flex-direction: column; background: #222; }
+#sv iframe { flex: 1; width: 100%; border: 0; }
+#sv .sv-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 8px 6px 14px; color: #fff; background: var(--plate); }
+#sv .sv-bar button { flex: none; padding: 5px 16px; font-weight: 700; color: var(--plate); background: #fff; border: 0; border-radius: 4px; }
 .note { margin-top: 14px; font-size: 13.5px; color: var(--ink-2); }
 [hidden] { display: none !important; }
 @media (max-width: 900px) {
@@ -120,19 +152,25 @@ input[type="range"] { width: 100%; margin-top: 8px; accent-color: var(--plate); 
   <p id="when" hidden></p>
   <div id="tip" hidden></div>
   <div id="card" hidden></div>
+  <div id="sv" hidden><div class="sv-bar"><b id="sv-name"></b><button type="button" id="sv-back">回到 3D</button></div><iframe id="sv-frame" title="街景" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
 </div>
 <aside>
   <span class="tag">試用版｜內部看，不能截圖放廣告</span>
   <div class="picks" id="addr" role="group" aria-label="換地址"></div>
   <h1 id="title"></h1>
   <p class="sub" id="flat-note" hidden>這一帶 Google 沒有立體的實景照片，所以用立體地圖。要看照片，按圖右上角的小方塊。</p>
-  <div class="row">
+  <p class="lead" id="card-line"></p>
+  <div class="tiles" id="tiles"></div>
+  <ul class="alerts" id="alerts"></ul>
+  <div class="row" style="flex-wrap:wrap">
+    <label><input type="checkbox" id="s-rent" checked>附近租金</label>
     <label><input type="checkbox" id="s-size" checked>尺寸</label>
     <label><input type="checkbox" id="s-shadow" checked>影子</label>
     <label><input type="checkbox" id="s-heat">人流熱度（推估）</label>
   </div>
 
-  <h2>這塊地的尺寸</h2>
+  <div id="c-top"></div>
+  <details class="fold"><summary>這塊地的尺寸<span id="k-size"></span></summary><div>
   <p class="lead dims" id="size-text"></p>
   <p class="now" id="size-more"></p>
   <table class="plan" id="size-table"><thead><tr><th>朝向</th><th>公尺</th><th>隔壁</th></tr></thead><tbody></tbody></table>
@@ -141,14 +179,17 @@ input[type="range"] { width: 100%; margin-top: 8px; accent-color: var(--plate); 
   <button type="button" class="wide" id="size-go" disabled>看尺寸</button>
   <p class="rule">地籍圖上量的，不是店面門面的寬度，要到現場量。</p>
 
-  <h2>周圍有什麼（300 公尺內）</h2>
+  </div></details>
+  <details class="fold"><summary>周圍有什麼<span id="k-near"></span></summary><div>
   <p class="lead" id="shop-lead"></p>
   <div class="layers" id="layers" role="group" aria-label="一樓登記的店家，點一下開關"></div>
   <p class="sub">Google 查的（點了才查，每種最多 20 個）</p>
   <div class="layers sq" id="places" role="group" aria-label="Google 查的地點，點一下開關"></div>
   <p class="note"><span id="dot-hint">滑鼠滑過圖上的圖示就跳出是哪一家；放大以後店名會自己出來；點一下看那裡的街景。</span><br>圓形的是登記在一樓的店，名稱是登記名稱，登記在那裡不代表現在有開。</p>
 
-  <h2>日照</h2>
+  </div></details>
+  <div id="c-mid"></div>
+  <details class="fold"><summary>日照<span id="k-sun"></span></summary><div>
   <p class="lead" id="summary"></p>
   <div class="seg" id="days" role="group" aria-label="日期"></div>
   <p class="clock" id="clock"></p>
@@ -156,11 +197,14 @@ input[type="range"] { width: 100%; margin-top: 8px; accent-color: var(--plate); 
   <p class="now" id="now"></p>
   <p class="rule">影子只算建物，沒有算樹、招牌、騎樓，僅供參考，不是法規的日照檢討。</p>
 
-  <h2>人流熱度（推估）</h2>
+  </div></details>
+  <details class="fold"><summary>人流熱度<span id="k-flow"></span></summary><div>
   <div class="seg" id="bands" role="group" aria-label="時段"></div>
   <ul class="chips" aria-label="由少到多"><li>少</li><li><i style="background:#ffe9a6"></i></li><li><i style="background:#fdc45c"></i></li><li><i style="background:#f78f2d"></i></li><li><i style="background:#dc4a1e"></i></li><li><i style="background:#961313"></i></li><li>多</li></ul>
   <p class="rule">這是推估的相對多寡，不是實際人數。</p>
 
+  </div></details>
+  <div id="c-end"></div>
   <p class="note">底圖、路名、底圖上的店名、方形的點是 Google 的；尺寸、影子、人流顏色、圓點、橘紅色的門牌標記是我們自己的資料。</p>
   <p class="note">試用版先放這 8 個地址。全部的人加起來一天最多開 100 次，用完會看不到圖，每天下午 4 點重新計算。</p>
   <p class="note" id="sources"></p>
@@ -197,8 +241,8 @@ function unpack(day) {
 }
 const HEAT = ['#ffe9a6', '#fdc45c', '#f78f2d', '#dc4a1e', '#961313'];
 const SHADOW = 'rgba(16, 24, 92, 0.56)';
-const st = { i: 0, day: 'today', min: 720, size: true, plan: false, shadow: true, heat: false, band: 'weekday_evening' };
-const drawn = { size: [], hint: [], shadow: [], heat: [], target: [], shops: [], places: [] };
+const st = { i: 0, day: 'today', min: 720, rent: true, size: true, plan: false, shadow: true, heat: false, band: 'weekday_evening' };
+const drawn = { rents: [], size: [], hint: [], shadow: [], heat: [], target: [], shops: [], places: [] };
 const DOT = { eat: '#ff8f00', drink: '#a0622a', mart: '#1f9d4d', wear: '#d6349b', beauty: '#8450d6', drug: '#0fa3a3', bank: '#1c5fd4', goods: '#8a9420', life: '#66727c', mall: '#111111' };
 /* 我們的登記資料裡沒有的，用 Google 的地點搜尋補（結果只放在這一頁，不存下來） */
 const PLACES = [
@@ -210,7 +254,7 @@ const PLACES = [
 const ICON = { eat: '\u{1F374}', drink: '\u2615', mart: '\u{1F3EA}', wear: '\u{1F455}', beauty: '\u2702\uFE0F', drug: '\u{1F48A}', bank: '\u{1F3E6}', goods: '\u{1F6CD}\uFE0F', life: '\u{1F527}', mall: '\u{1F3EC}',
   clinic: '\u{1F3E5}', school: '\u{1F3EB}', park: '\u{1F333}', parking: '\u{1F17F}\uFE0F' };
 const LABEL_RANGE = 320;             /* 鏡頭離這麼近（公尺）以內，店名自己出來；彼此會蓋到的由地圖自動收起來 */
-const on = { shops: new Set(['eat']), places: new Set() };
+const on = { shops: new Set(), places: new Set() };       /* 一打開先只放租金，店家要看再點 */
 const found = new Map();             /* 地址＋種類 → 查到的地點 */
 let pop = null;
 let dotAt = -9999;                     /* 上一次點到圖示的時間：點圖示的時候地圖自己也會收到一次點擊，那一次不要理 */
@@ -322,7 +366,7 @@ function showTip(info) {
   }
   const go = document.createElement('div');
   go.className = 't-go';
-  go.textContent = '點一下看街景（按上一頁回來）';
+  go.textContent = '點一下看街景';
   box.append(go);
   tip.append(kind, box);
   tip.hidden = false;
@@ -342,25 +386,129 @@ function keep() {
 }
 /* 離那個點近的街景車拍攝點，鏡頭轉向那間店 → Google 地圖的網址 */
 const plainStreet = (pos) => `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${pos.lat},${pos.lng}&fov=90`;
-async function streetUrl(pos) {
+async function findPano(pos) {
   try {
     const { StreetViewService } = await google.maps.importLibrary('streetView');
     const got = await new StreetViewService().getPanorama({ location: pos, radius: 80, sources: ['outdoor', 'google'], preference: 'nearest' });
     const at0 = got.data.location.latLng;
     const dx = (pos.lng - at0.lng()) * Math.cos(pos.lat * Math.PI / 180);
-    const deg = (Math.atan2(dx, pos.lat - at0.lat()) * 180 / Math.PI + 360) % 360;
-    return `https://www.google.com/maps/@?api=1&map_action=pano&pano=${encodeURIComponent(got.data.location.pano)}&viewpoint=${at0.lat()},${at0.lng()}&heading=${Math.round(deg)}&pitch=5&fov=90`;
-  } catch (e) { return plainStreet(pos); }                                         /* 找不到就讓 Google 自己找 */
+    return { id: got.data.location.pano, lat: at0.lat(), lng: at0.lng(), deg: Math.round((Math.atan2(dx, pos.lat - at0.lat()) * 180 / Math.PI + 360) % 360) };
+  } catch (e) { return null; }
 }
-async function street(pos) {
+/* 街景直接換在圖的位置，下面的資料還在；按「回到 3D」就回來。金鑰只准在正式的網址用，本機測試時改開 Google 地圖 */
+const INSIDE = () => meta.embed && window.location.hostname.endsWith('github.io');
+async function street(pos, name) {
   hideTip();
-  keep();
-  const tab = window.open('', '_blank');
-  const url = await streetUrl(pos);
-  if (tab) { tab.location.href = url; } else { window.location.assign(url); }
+  if (pop) { pop.remove(); pop = null; }
+  if (!INSIDE()) { keep(); window.open(plainStreet(pos), '_blank'); return; }
+  $('sv-name').textContent = name || cur().title;
+  $('sv-frame').src = 'about:blank';
+  $('sv').hidden = false;
+  const p = await findPano(pos);
+  const where = p ? `pano=${encodeURIComponent(p.id)}&heading=${p.deg}` : `location=${pos.lat},${pos.lng}`;
+  $('sv-frame').src = `https://www.google.com/maps/embed/v1/streetview?key=${encodeURIComponent(meta.embed)}&${where}&pitch=5&fov=90&language=zh-TW`;
+}
+function closeStreet() { $('sv').hidden = true; $('sv-frame').src = 'about:blank'; }
+/* ---- 店面卡的資料：一塊一塊排出來 ---- */
+function node(tag, cls, text) { const e = document.createElement(tag); if (cls) { e.className = cls; } if (text !== undefined && text !== null) { e.textContent = text; } return e; }
+function gridOf(cols, rows, cap, onRow) {
+  const wrap = node('div', 'scroll');
+  const t = node('table', 'grid');
+  if (cap) { t.append(node('caption', '', cap)); }
+  if (cols) { const tr = node('tr'); cols.forEach((c) => tr.append(node('th', '', c))); const h = node('thead'); h.append(tr); t.append(h); }
+  const body = node('tbody');
+  for (const r of rows) {
+    const tr = node('tr');
+    r.forEach((c) => tr.append(node('td', '', c)));
+    if (onRow) { onRow(tr, r); }
+    body.append(tr);
+  }
+  t.append(body);
+  wrap.append(t);
+  return wrap;
+}
+function blockOf(b, card) {
+  if (b.type === 'sub') { return node('h3', '', b.text); }
+  if (b.type === 'text') { return node('p', '', b.text); }
+  if (b.type === 'note') { return node('p', 'sub', b.text); }
+  if (b.type === 'warn') { return node('p', 'rule', b.text); }
+  if (b.type === 'kv') {
+    const w = gridOf(null, b.rows.map((r) => [r.k, r.note ? `${r.v}（${r.note}）` : r.v]));
+    w.querySelectorAll('td:first-child').forEach((td) => { td.className = 'k'; });
+    return w;
+  }
+  if (b.type === 'table') {
+    const at4 = b.columns.indexOf('位置');
+    const w = gridOf(b.columns, b.rows, b.caption, (tr, r) => {
+      const hit = at4 >= 0 && card.rents.find((x) => r[at4].startsWith(x.door) && x.date === r[0] && r.includes(x.rent));
+      if (hit) { tr.className = 'go'; tr.addEventListener('click', () => goRent(hit)); }
+    });
+    if (b.foot) { w.append(node('p', 'sub', b.foot)); }
+    return w;
+  }
+  const box = node('div');
+  if (b.caption) { box.append(node('p', 'sub', b.caption)); }
+  if (b.type === 'stat') { for (const i of b.items) { const d = node('div', 'stat', ''); d.append(node('small', '', `${i.label}${i.n ? `｜${i.n} 筆` : ''}`), node('b', '', i.main), node('small', '', i.sub)); box.append(d); } }
+  if (b.type === 'bars') { const top = Math.max(...b.items.map((i) => i.value)); for (const i of b.items) { const d = node('div', 'bar'); const bar = node('i'); bar.style.width = `${Math.max(2, 100 * i.value / top)}%`; d.append(node('span', '', i.label), bar, node('span', '', `${i.value}`)); box.append(d); } }
+  if (b.type === 'trend') { for (const line of b.series) { box.append(gridOf(line.points.slice(-6).map((p) => p.x), [line.points.slice(-6).map((p) => (p.y === null ? '—' : fmt(p.y)))], `${line.name}（${b.unit}）`)); } }
+  if (b.type === 'links') { for (const l of b.items || []) { const url = l.url || l.href || ''; const a = node(/^https:/.test(url) ? 'a' : 'p', '', l.text || l.label || url); if (a.href !== undefined && url) { a.href = url; a.target = '_blank'; a.rel = 'noopener'; } box.append(a); } }
+  return box;
+}
+const fmt = (v) => Math.round(v).toLocaleString('en-US');
+function fillCard() {
+  const d = cur();
+  const c = d.card;
+  $('card-line').textContent = c ? c.line : '';
+  $('tiles').textContent = $('alerts').textContent = $('c-top').textContent = $('c-mid').textContent = $('c-end').textContent = '';
+  const lit = d.facts.find((f) => f.key === 'today');
+  $('k-size').textContent = sizeShort(d).replace('臨路 ', '');
+  $('k-near').textContent = `${fmt(d.shops.total)} 家店`;
+  $('k-sun').textContent = lit ? (lit.hours ? `今天約 ${lit.hours} 小時` : '今天沒有直接曬到') : '';
+  $('k-flow').textContent = '哪條路人比較多';
+  if (!c) { return; }
+  for (const t of c.tiles) { const b = node('div'); b.append(node('small', '', t.label), node('b', '', t.value), node('small', '', t.note)); $('tiles').append(b); }
+  for (const a of c.alerts) { $('alerts').append(node('li', '', a.text)); }
+  const spot = { comps: ['c-top', '附近租金和買賣', c.tiles[0] ? `每坪 ${c.tiles[0].value}` : ''], property: ['c-mid', '這個物件：分區、租約、登記的店', ''], area: ['c-mid', '這條路、這一區的行情', ''], must: ['c-mid', '開店限制、淹水、鄰避', ''], internal: ['c-end', '還沒完工的建設、都更', '不能寫進廣告'], sources: ['c-end', '店面卡的資料來源', ''] };
+  for (const x of c.sections) {
+    if (!spot[x.id]) { continue; }
+    const f = node('details', 'fold');
+    const h = node('summary', '', spot[x.id][1]);
+    h.append(node('span', '', spot[x.id][2]));
+    const in1 = node('div');
+    f.append(h, in1);
+    f.addEventListener('toggle', () => { if (f.open && !in1.childElementCount) { x.blocks.forEach((b) => in1.append(blockOf(b, c))); } });
+    $(spot[x.id][0]).append(f);
+  }
+}
+/* ---- 附近登記過的租約：每坪月租直接標在圖上 ---- */
+const RENT = { 店面一樓: '#b3261e', 辦公: '#1c5fd4', 廠辦: '#1c5fd4' };
+function rentInfo(r) { return { color: RENT[r.kind] || '#8a5a00', icon: '', head: `登記過的租約｜${r.kind}`, lines: [[`每坪 ${r.unit}`, `月租 ${r.rent}｜${r.ping}｜${r.floor}`], [r.door, `${r.date} 訂約`]] }; }
+function drawRents() {
+  const c = cur().card;
+  swap('rents', !st.rent || !c ? [] : c.rents.map((r) => {
+    const info = rentInfo(r);
+    const pos = { lat: r.at[0], lng: r.at[1] };
+    const text = r.unit.replace(/ ?元.*/, '');
+    const w = text.length * 8.6 + 16;
+    const el = new lib.Marker3DInteractiveElement({ position: { ...pos, altitude: 6 }, altitudeMode: 'RELATIVE_TO_MESH', zIndex: 5 });
+    const t = document.createElement('template');
+    t.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="24"><rect x="1" y="1" width="${w - 2}" height="22" rx="5" fill="${info.color}" stroke="#fff" stroke-width="2"/><text x="${w / 2}" y="16.8" font-size="14" font-weight="700" fill="#fff" text-anchor="middle" font-family="sans-serif">${text}</text></svg>`;
+    el.append(t);
+    if (!TOUCH) { el.addEventListener('gmp-pointerover', () => showTip(info)); el.addEventListener('gmp-pointerout', hideTip); }
+    el.addEventListener('gmp-click', (ev) => { if (ev.stopPropagation) { ev.stopPropagation(); } dotAt = performance.now(); if (pop) { pop.remove(); pop = null; } showCard(info, pos, r.door); });
+    return el;
+  }));
+}
+function goRent(r) {
+  closeStreet();
+  const pos = { lat: r.at[0], lng: r.at[1] };
+  if (st.plan) { st.plan = false; drawSize(); }
+  if (!st.rent) { st.rent = $('s-rent').checked = true; drawRents(); }
+  map.flyCameraTo({ endCamera: { center: { ...pos, altitude: 15 }, tilt: 50, range: 260, heading: map.heading }, durationMillis: 900 });
+  showCard(rentInfo(r), pos, r.door);
 }
 /* 手機：點一下圖示，下面跳出是哪一家，再按「看街景」 */
-function showCard(info, pos) {
+function showCard(info, pos, name) {
   const card = $('card');
   card.textContent = '';
   const kind = document.createElement('div');
@@ -381,15 +529,11 @@ function showCard(info, pos) {
     box.append(b);
     if (small) { const m = document.createElement('small'); m.textContent = small; box.append(m); }
   }
-  const link = document.createElement('a');
-  link.target = '_blank';
-  link.rel = 'noopener';
-  link.href = plainStreet(pos);
-  link.textContent = '看街景';
-  link.addEventListener('click', keep);
+  const link = node('a', '', '看街景');
+  link.href = '#';
+  link.addEventListener('click', (e) => { e.preventDefault(); street(pos, name || info.lines[0][0]); });
   card.append(kind, box, link);
   card.hidden = false;
-  streetUrl(pos).then((url) => { link.href = url; });
 }
 /* 點在空地或路上：先跳一顆按鈕，免得不小心點到就跳走 */
 function askStreet(pos) {
@@ -421,7 +565,7 @@ function dot(pos, info, square) {
     if (ev.stopPropagation) { ev.stopPropagation(); }
     dotAt = performance.now();
     if (pop) { pop.remove(); pop = null; }
-    if (TOUCH) { showCard(info, pos); } else { street(pos); }
+    if (TOUCH) { showCard(info, pos); } else { street(pos, info.lines[0][0]); }
   });
   return el;
 }
@@ -712,7 +856,10 @@ function openAddress(first) {
   $('summary').textContent = d.summary;
   words();
   sizeTable();
+  fillCard();
+  closeStreet();
   drawTarget();
+  drawRents();
   drawSize();
   drawShadow();
   drawHeat();
@@ -744,6 +891,7 @@ window.startMap = async () => {
     for (const k of Object.keys(st)) { st[k] = back[k]; }
     on.shops = new Set(back.shops);
     $('s-shadow').checked = st.shadow;
+    $('s-rent').checked = st.rent;
     $('s-size').checked = st.size;
     $('s-heat').checked = st.heat;
     $('time').value = String(st.min);
@@ -788,6 +936,8 @@ window.startMap = async () => {
   const short = { equinox: '春秋分' };
   seg('days', cur().presets.map((p) => ({ key: p.key, label: short[p.key] || p.label, small: `${Number(p.date.slice(5, 7))}/${Number(p.date.slice(8))}` })), 'day', () => { words(); drawShadow(); });
   seg('bands', cur().bands.map((b) => ({ key: b.key, label: b.label.split('（')[0], small: (b.label.split('（')[1] || '').replace('）', '') })), 'band', () => { $('s-heat').checked = st.heat = true; drawHeat(); });
+  $('s-rent').addEventListener('change', (e) => { st.rent = e.target.checked; drawRents(); });
+  $('sv-back').addEventListener('click', closeStreet);
   $('s-size').addEventListener('change', (e) => { st.size = e.target.checked; st.plan = false; drawSize(); });
   const showSize = () => {
     st.plan = !st.plan;
@@ -830,7 +980,7 @@ async function start() {
   $('gate').hidden = true;
   $('sources').textContent = `資料來源：${meta.sources}（資料日期 ${meta.as_of[0]} 到 ${meta.as_of[1]}），依政府資料開放授權條款第 1 版提供。`;
   if (TOUCH) {
-    $('dot-hint').textContent = '點圖上的圖示就跳出是哪一家，再按「看街景」；兩指放大以後店名會自己出來。';
+    $('dot-hint').textContent = '點圖上的圖示就跳出是哪一家，再按「看街景」；紅色數字是附近登記過的每坪月租；兩指放大以後店名會自己出來。';
     $('size-hint').textContent = '點哪一行，圖上那一邊就會亮起來。';
   }
   if (!document.createElement('canvas').getContext('webgl2')) { fail('這個瀏覽器畫不出 3D 圖，請改用 Chrome 或 Safari 打開。'); return; }
