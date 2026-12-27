@@ -906,7 +906,6 @@ function hopped(frames) {
   quick = frames >= Math.max(21, topFrames * 0.8) ? quick + 1 : 0;
   if (quick >= trust) { slowFly = 0; quick = 0; lapsed = true; }
 }
-let landed = null;                                                                  /* 圖蓋著的時候就先設好的鏡頭：圖回來再設一次（保險） */
 let flight = null;
 function rest(on1) {
   if (on1 === resting) { return; }
@@ -925,7 +924,6 @@ function rest(on1) {
 }
 function wake() {
   if (resting || !map) { return; }
-  if (landed) { const cam = landed; landed = null; place(cam); }                    /* 圖蓋著的時候設的鏡頭再設一次：值一樣，不會動；萬一那時候沒被收下，這裡補上 */
   labels();
   if (goal) { aim(goal); }
   if (refit === -1) { fitSize(); }
@@ -933,7 +931,7 @@ function wake() {
 function aim(cam, jump) {
   goal = cam;
   if (jump) { hop = true; }
-  if (!map || (resting && !hop && slowFly < 2)) { return; }                          /* 用飛的要等圖回來；直接到的現在就設好，圖一回來第一格就在新的地方，不會先閃一下舊的 */
+  if (!map || (resting && !hop && slowFly < 2)) { return; }                          /* 用飛的要等圖回來；直接到的現在就設好，圖一回來第一格就在新的地方，不會先閃一下舊的（用真的 Google 驗過：圖蓋著時設的鏡頭，回來就在那裡） */
   goal = null;
   if (hop || slowFly >= 2) {                                                        /* 換地址隔好幾公里：用飛的，沿路的圖都要載一遍、畫一遍，手機會卡好幾秒。直接到。量到飛不動的裝置也一樣 */
     const here = map.center || cam.center;
@@ -944,7 +942,7 @@ function aim(cam, jump) {
     hop = false;
     flight = null;
     place(cam);
-    if (resting) { landed = cam; } else { labels(); }                                /* 用飛的，飛完 Google 會通知、店名會重排；直接切不一定有通知，自己排一次 */
+    if (!resting) { labels(); }                                                      /* 用飛的，飛完 Google 會通知、店名會重排；直接切不一定有通知，自己排一次（圖蓋著的，回來時 wake 會排） */
     if (judged) { window.setTimeout(() => { if (n === hops && !resting && slowFly >= 2 && document.visibilityState === 'visible') { hopped(window.framesAsked - from0); } }, 950); }
     return;
   }
