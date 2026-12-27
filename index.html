@@ -7,6 +7,7 @@
 <meta name="robots" content="noindex, nofollow">
 <title>街區模擬（試用）</title>
 <link rel="icon" href="data:,">
+<link rel="preconnect" href="https://maps.googleapis.com">
 <style>
 :root { --plate: #0b5d45; --ink: #1c211f; --ink-2: #56605b; --line: #d5dcd8; --plane: #eff2f0; --paper: #fff; --warn-bg: #fff3d1; --warn-line: #d99a00; --warn-ink: #4f3a00; --stop: #a3261d; --sun: #f0a500; --pick: #1463d8; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -414,7 +415,10 @@ button.deal > span { color: var(--plate); text-decoration: underline; }
   let held = null;
   let n = 0;
   const late = new Map();                                                          /* 停住時給的號碼 → 放出去以後的號碼，這樣還取消得掉 */
-  window.requestAnimationFrame = (cb) => { if (!held) { return raf(cb); } n -= 1; held.set(n, cb); return n; };
+  window.framesAsked = 0;                                                          /* 一共畫了幾格：用來數這支裝置飛的那一秒畫得出幾格 */
+  let stamp = -1;
+  const counted = (cb) => (t) => { if (t !== stamp) { stamp = t; window.framesAsked += 1; } cb(t); };      /* 真的 Google 同一格會要好幾次（實測飛的時候約 1.6 次）：同一格的時間一樣，只算一次 */
+  window.requestAnimationFrame = (cb) => { if (!held) { return raf(counted(cb)); } n -= 1; held.set(n, cb); return n; };
   window.cancelAnimationFrame = (id) => { if (id >= 0) { caf(id); } else if (held && held.has(id)) { held.delete(id); } else if (late.has(id)) { caf(late.get(id)); late.delete(id); } };
   window.holdFrames = (on) => {
     if (on) { held = held || new Map(); return; }
@@ -422,7 +426,7 @@ button.deal > span { color: var(--plate); text-decoration: underline; }
     const list = [...held];
     held = null;
     late.clear();
-    for (const [id, cb] of list) { late.set(id, raf((t) => { late.delete(id); cb(t); })); }
+    for (const [id, cb] of list) { late.set(id, raf(counted((t) => { late.delete(id); cb(t); }))); }
   };
 })();
 const $ = (id) => document.getElementById(id);
@@ -436,12 +440,22 @@ let code = linkCode();
 let codeFrom = code ? 'link' : '';                                                   /* 通行碼從哪裡來：link 連結、typed 自己打的、空的＝上次存的 */
 try { code = code || localStorage.getItem('street-k') || ''; } catch (e) { /* 存不了就每次用連結開 */ }
 /* 下載一個檔 → 解密 → 解壓縮 */
+const early = new Map();                                                            /* 先發出去的下載（還沒解開）：檔名 → 位元組 */
+function fetchBytes(name) {
+  return fetch(`data/${name}.bin`, { cache: name === 'meta' ? 'no-cache' : 'default' }).then((res) => { if (!res.ok) { throw new Error(`HTTP ${res.status}`); } return res.arrayBuffer(); });
+}
+function warm(name) {
+  if (early.has(name)) { return; }
+  const p = fetchBytes(name);
+  p.catch(() => { if (early.get(name) === p) { early.delete(name); } });            /* 沒抓到的不留：網路好了再按「打開」，要重新抓 */
+  early.set(name, p);
+}
 async function load(name) {
   let buf;
   try {
-    const res = await fetch(`data/${name}.bin`, { cache: name === 'meta' ? 'no-cache' : 'default' });
-    if (!res.ok) { throw new Error(`HTTP ${res.status}`); }
-    buf = await res.arrayBuffer();
+    const got = early.get(name);
+    early.delete(name);                                                              /* 只接一次：失敗的話，再點一次要重新下載 */
+    buf = await (got || fetchBytes(name));
   } catch (e) { e.offline = true; throw e; }                                         /* 下載不到，跟「解不開」要分開講 */
   const key = await crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code)), 'AES-GCM', false, ['decrypt']);
   const raw = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(0, 12) }, key, buf.slice(12));
@@ -536,19 +550,23 @@ function homeAt(d, pos, limit) {
 /* 新的先放上去、舊的再拿掉，換時間的時候才不會閃一下 */
 function swap(name, list) {
   const old = drawn[name];
+  const stay = new Set(list);
   drawn[name] = list;
-  for (const el of list) { map.append(el); }
-  for (const el of old) { el.remove(); }
+  for (const el of list) { if (el.parentNode !== map) { map.append(el); } }           /* 本來就在圖上的不動它 */
+  for (const el of old) { if (!stay.has(el)) { el.remove(); } }
 }
 let sunNote = '';                                                                   /* 影子還沒畫出來的原因：正在下載、或下載不下來 */
+let sunKey = '';                                                                    /* 圖上現在畫的是哪個地址、哪一天、幾點的影子：一樣的就不要拆掉重畫 */
+let sunCost = 0;                                                                    /* 上一次畫一格影子卡了幾毫秒（慢的手機要零點幾秒） */
 function noteSun(text) { if (sunNote !== text) { sunNote = text; words(); } }
 async function drawShadow() {
   if (!map) { return; }
   const d = cur();
-  if (!st.shadow || st.plan) { swap('shadow', []); noteSun(''); return; }
+  if (!st.shadow || st.plan) { swap('shadow', []); sunKey = ''; noteSun(''); return; }
   const day = st.day;
   if (!d.steps[day]) {
     swap('shadow', []);                                                             /* 不要留著別天的影子 */
+    sunKey = '';
     noteSun('影子下載中…');
     if (!d.shadow[day]) { d.shadow[day] = load(`${st.i}_${day}`).then(unpack); }
     try { d.steps[day] = await d.shadow[day]; } catch (e) { d.shadow[day] = null; }
@@ -557,12 +575,17 @@ async function drawShadow() {
   const steps = d.steps[day];
   noteSun(steps ? '' : '影子下載不下來');
   if (!steps) { return; }
+  const key = `${st.i}|${day}|${st.min}`;
+  if (key === sunKey && drawn.shadow.length === (steps[st.min] || []).length && drawn.shadow.every((el) => el.parentNode === map)) { return; }      /* 已經畫著同一格（再按一次「影子」、「在圖上看」）：不要整層拆掉重畫 */
+  const t0 = performance.now();
   swap('shadow', (steps[st.min] || []).map((rings) => {
     const el = new lib.Polygon3DElement({ altitudeMode: 'CLAMP_TO_GROUND', fillColor: SHADOW, strokeColor: 'rgba(0, 0, 0, 0)', strokeWidth: 0 });
     el.path = rings[0].map((p) => at(d, p));
     if (rings.length > 1) { el.innerPaths = rings.slice(1).map((r) => r.map((p) => at(d, p))); }
     return el;
   }));
+  sunKey = key;
+  sunCost = performance.now() - t0;
 }
 function drawHeat() {
   if (!map) { return; }
@@ -660,6 +683,7 @@ function keep() {
   try { sessionStorage.setItem('sample', JSON.stringify(saved)); } catch (e) { /* 存不了就算了 */ }
 }
 window.addEventListener('pagehide', keep);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { keep(); } });      /* 手機切去別的 App，分頁被系統收掉時不會通知：切走的那一刻就先記 */
 /* 離那個點近的街景車拍攝點，鏡頭轉向那間店 → Google 地圖的網址 */
 const plainStreet = (pos) => `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${pos.lat},${pos.lng}&fov=90`;
 const turnOf = (from, to) => Math.round((Math.atan2((to.lng - from.lng) * Math.cos(to.lat * Math.PI / 180), to.lat - from.lat) * 180 / Math.PI + 360) % 360);
@@ -694,6 +718,10 @@ async function loadStreet(e) {
   $('sv-name').textContent = e.name;
   $('sv-sub').textContent = e.small || '';
   streetFrame('about:blank');
+  await new Promise((done) => { window.setTimeout(done, 0); });                    /* 等這一輪排完：圖要不要飛、飛到什麼時候，這時候才知道 */
+  const left = flight && !PHONE.matches ? flight.end - Date.now() : 0;
+  if (left > 0) { await new Promise((done) => { window.setTimeout(done, left + 60); }); }      /* 電腦街景開著又點別棟：等圖飛完再載新的街景。兩邊同時來，圖會一格一格的；連點幾棟也只載最後一棟 */
+  if (turn !== svTurn) { return; }
   const p = await Promise.race([findPano(e.pos, e.look), new Promise((done) => { window.setTimeout(() => done(null), 5000); })]);
   if (turn !== svTurn) { return; }                                                 /* 等的時候又點了別的，或已經回到 3D */
   const where = p ? `pano=${encodeURIComponent(p.id)}&heading=${p.deg}` : `location=${e.pos.lat},${e.pos.lng}${e.look ? `&heading=${turnOf(e.pos, e.look)}` : ''}`;
@@ -778,12 +806,23 @@ function openData() {
   const i = stack.findIndex((e) => e.t === 'data');
   nav(i >= 0 ? stack.slice(0, i + 1) : [...stack, { t: 'data' }]);
 }
-/* 剛打開的那一頁先不收點擊，連點兩下才不會穿過去按到下面的東西 */
-function calm(el) {
-  window.clearTimeout(el.calm);
-  el.style.pointerEvents = 'none';
-  el.calm = window.setTimeout(() => { el.style.pointerEvents = ''; }, 350);
+/* 剛打開的那一頁 0.35 秒內不收「點」，連點兩下才不會穿過去按到下面的東西。
+   只擋點、不擋滑：以前是整頁都不收，一換頁就滑資料或拖圖，那一下會完全沒反應，要放開再來一次 */
+let downAt = 0;                                                                     /* 最近一次手指（或滑鼠）按下去的時間 */
+document.addEventListener('pointerdown', (e) => { downAt = e.timeStamp || performance.now(); }, true);
+function calm(el) { el.calmTill = performance.now() + 350; el.calmDown = downAt; }
+/* at＝那一下是什麼時候點的（一般的點用事件自己的時間，圖上的點用最近一次按下去的時間）。
+   手機很忙的時候，0.35 秒內點的第二下會排到後面才輪到處理，那時已經超過 0.35 秒：看的是它什麼時候點的，照樣不收 */
+function calmed(node, at) {
+  const now = performance.now();
+  for (let e = node; e && e.nodeType === 1; e = e.parentElement) {
+    if (!e.calmTill) { continue; }
+    if (now < e.calmTill) { return true; }
+    if (at && at !== e.calmDown && at < e.calmTill && now - e.calmTill < 3000) { return true; }
+  }
+  return false;
 }
+document.addEventListener('click', (e) => { if (e.isTrusted && calmed(e.target, e.timeStamp)) { e.preventDefault(); e.stopPropagation(); } }, true);      /* 只擋手點的；程式自己代按的（換版面時跳回原本那一頁）照常 */
 let showing = { sel: null, sv: null };
 /* 現在該停在哪裡看 */
 const rightView = () => (st.plan ? camera('size') : picked() ? pickCamera(picked()) : camera('front'));
@@ -845,6 +884,29 @@ function render(how) {
 /* 圖看不到就整個停掉，回來再接著 */
 let resting = false;
 let goal = null;                                                                    /* 圖停著的時候要去的地方，等圖回來再飛 */
+let hop = false;                                                                    /* 下一次直接到、不要飛（換地址） */
+/* 這支裝置飛得動嗎：飛的那 0.9 秒裡數畫了幾格。慢的手機一秒只畫得出七八格，看起來是一格一格跳，飛完還要再等兩三秒才清楚；
+   量到這樣就改成直接切過去（要算的少四成，也沒有那段一頓一頓的過場）。快的裝置照舊用飛的 */
+let slowFly = 0;                                                                    /* 飛得很慢的記錄：一次不到 14 格直接記 2，不到 21 格加 1，夠快歸零；到 2 就不飛了。不靠機型猜（iPhone 回報的核心數一律是 4），一律量了才算 */
+let quick = 0;                                                                      /* 不飛以後，連續幾次切過去都畫得很順 */
+let trust = 3;                                                                      /* 要連續幾次很順才恢復用飛的 */
+let lapsed = false;                                                                 /* 曾經恢復過用飛的 */
+let topFrames = 0;                                                                  /* 這支裝置 0.95 秒裡最多畫過幾格（一秒 60 格的螢幕約 57，省電模式約 28，120 格的約 114） */
+let hops = 0;                                                                       /* 第幾次直接切：連切兩次只算後面那一次 */
+function flown(frames) {
+  const was = slowFly;
+  topFrames = Math.max(topFrames, frames);
+  slowFly = frames <= 13 ? 2 : frames <= 20 ? slowFly + 1 : 0;
+  if (slowFly >= 2) { quick = 0; if (was < 2 && lapsed) { trust = Math.min(48, trust * 2); } }      /* 恢復以後一飛又很慢：下次要更多次才再試，不要一直來回 */
+}
+/* 回頭路：剛好那時候手機在忙（剛打開、背景在更新）才被當成慢的。切過去以後連續幾次都畫得很順，就恢復用飛的。
+   「很順」跟這支裝置自己最順的一次比（八成以上），螢幕一秒 30 格、60 格、120 格的才都算得準 */
+function hopped(frames) {
+  topFrames = Math.max(topFrames, frames);
+  quick = frames >= Math.max(21, topFrames * 0.8) ? quick + 1 : 0;
+  if (quick >= trust) { slowFly = 0; quick = 0; lapsed = true; }
+}
+let landed = null;                                                                  /* 圖蓋著的時候就先設好的鏡頭：圖回來再設一次（保險） */
 let flight = null;
 function rest(on1) {
   if (on1 === resting) { return; }
@@ -863,16 +925,44 @@ function rest(on1) {
 }
 function wake() {
   if (resting || !map) { return; }
+  if (landed) { const cam = landed; landed = null; place(cam); }                    /* 圖蓋著的時候設的鏡頭再設一次：值一樣，不會動；萬一那時候沒被收下，這裡補上 */
   labels();
   if (goal) { aim(goal); }
   if (refit === -1) { fitSize(); }
 }
-function aim(cam) {
+function aim(cam, jump) {
   goal = cam;
-  if (resting || !map) { return; }
+  if (jump) { hop = true; }
+  if (!map || (resting && !hop && slowFly < 2)) { return; }                          /* 用飛的要等圖回來；直接到的現在就設好，圖一回來第一格就在新的地方，不會先閃一下舊的 */
   goal = null;
-  flight = { cam, end: Date.now() + 950 };
+  if (hop || slowFly >= 2) {                                                        /* 換地址隔好幾公里：用飛的，沿路的圖都要載一遍、畫一遍，手機會卡好幾秒。直接到。量到飛不動的裝置也一樣 */
+    const here = map.center || cam.center;
+    const shift = Math.hypot((here.lat - cam.center.lat) * 110574, (here.lng - cam.center.lng) * 100000) + Math.abs(map.range - cam.range) + Math.abs(map.tilt - cam.tilt) * 3;
+    const judged = !hop && !resting && shift > 5 && document.visibilityState === 'visible';      /* 換地址那一次要載整區的圖、圖還蓋著、鏡頭本來就在那裡（等於沒動）的，看不出快慢，都不拿來算 */
+    const from0 = window.framesAsked;
+    const n = ++hops;
+    hop = false;
+    flight = null;
+    place(cam);
+    if (resting) { landed = cam; } else { labels(); }                                /* 用飛的，飛完 Google 會通知、店名會重排；直接切不一定有通知，自己排一次 */
+    if (judged) { window.setTimeout(() => { if (n === hops && !resting && slowFly >= 2 && document.visibilityState === 'visible') { hopped(window.framesAsked - from0); } }, 950); }
+    return;
+  }
+  const me = { cam, end: Date.now() + 950 };
+  const from = window.framesAsked;
+  const fair = document.visibilityState === 'visible' && !middle.wait;               /* 圖第一次還沒載好就飛的那一次，再快的裝置也慢，不算 */
+  flight = me;
   map.flyCameraTo({ endCamera: cam, durationMillis: 900 });
+  window.setTimeout(() => {                                                          /* 飛完數一下畫了幾格。中途又點了別的、圖被蓋住、分頁在背景、手機睡著晚很久才醒的，這一次不算 */
+    if (flight === me && !resting && fair && document.visibilityState === 'visible' && Date.now() - me.end < 500) { flown(window.framesAsked - from); }
+  }, 950);
+}
+function place(cam) {
+  map.stopCameraAnimation();
+  map.center = cam.center;
+  map.range = cam.range;
+  map.tilt = cam.tilt;
+  map.heading = cam.heading;
 }
 /* 做一頁：上面綠色的返回和標題，下面自己捲 */
 function page(title, small, fill, cls) {
@@ -1639,6 +1729,7 @@ function touchable(el, info, target) {
   el.addEventListener('gmp-click', (ev) => {
     if (ev.stopPropagation) { ev.stopPropagation(); }
     dotAt = performance.now();
+    if (calmed($('map'), downAt)) { return; }                                       /* 剛回到圖的那一下不收點 */
     pick(target());
   });
   return el;
@@ -1707,18 +1798,27 @@ function swapDots(name, list) {
   swap(name, list);
   labels();
 }
+/* 這個地址每一種店家的圖示：做過就留著。開關一種只放上、拿掉那一種；
+   以前每點一下，開著的幾百個全部拆掉重做（已經開三種再開第四種＝重做 600 個），手機會整個停住 */
+const shopDots = { i: -1, kinds: new Map() };
+function shopDot(g, names) {
+  const apart = g.s.some((s) => s[3]);
+  const lines = g.s.slice(0, 5).map((s) => [shortName(s[0]), told([s[1], apart && road(doorOf(g, s)), since(s[2])])]);
+  if (g.n > 5) { lines.push([`這個位置一共 ${g.n} 家`, '']); }
+  const first = g.s[0][0].startsWith('（') ? g.s[0][1] : shortName(g.s[0][0]);
+  const info = { color: DOT[g.c], icon: ICON[g.c], head: names.get(g.c), count: g.n, lines, label: g.n > 1 ? `${first} 等 ${g.n} 家` : first };
+  return dot({ lat: g.at[0], lng: g.at[1] }, info, false, () => shopPick(g, info));
+}
 function drawShops() {
   if (!map) { return; }
+  if (shopDots.i !== st.i) { shopDots.i = st.i; shopDots.kinds.clear(); }             /* 換了地址：上一個地址的不留 */
   const names = new Map(meta.layers);
-  const list = bare() ? [] : cur().shops.groups.filter((g) => on.shops.has(g.c));
-  swapDots('shops', list.map((g) => {
-    const apart = g.s.some((s) => s[3]);
-    const lines = g.s.slice(0, 5).map((s) => [shortName(s[0]), told([s[1], apart && road(doorOf(g, s)), since(s[2])])]);
-    if (g.n > 5) { lines.push([`這個位置一共 ${g.n} 家`, '']); }
-    const first = g.s[0][0].startsWith('（') ? g.s[0][1] : shortName(g.s[0][0]);
-    const info = { color: DOT[g.c], icon: ICON[g.c], head: names.get(g.c), count: g.n, lines, label: g.n > 1 ? `${first} 等 ${g.n} 家` : first };
-    return dot({ lat: g.at[0], lng: g.at[1] }, info, false, () => shopPick(g, info));
-  }));
+  const list = [];
+  for (const key of bare() ? [] : on.shops) {
+    if (!shopDots.kinds.has(key)) { shopDots.kinds.set(key, cur().shops.groups.filter((g) => g.c === key).map((g) => shopDot(g, names))); }
+    list.push(...shopDots.kinds.get(key));
+  }
+  swapDots('shops', list);
 }
 function drawPlaces() {
   if (!map) { return; }
@@ -2255,7 +2355,10 @@ function camera(kind) {
     return { center: at(d, l.back([(l.x0 + l.x1) / 2, (l.y0 + l.y1) / 2 - see * 0.03]), 8), tilt: 0, range: see / 0.63, heading: faceOf(s) };
   }
   const c = at(d, [0, 0], 15);
-  return kind === 'top' ? { center: c, tilt: 0, range: 900 * back1, heading: 0 } : { center: c, tilt: 60, range: 430 * Math.min(1.25, back1), heading: d.facade ? (d.facade.deg + 180) % 360 : 0 };
+  /* 一開始的大畫面。手機：往下斜 55 度、距離約 480 公尺；以前跟電腦一樣是 60 度、約 540 公尺，看得比較遠也比較平，要載、要畫的圖多很多：
+     實測慢的手機切回這個畫面要等 3.5 秒才清楚，改成這樣是 2.5 秒（每次打開、每次按「回到你查的門牌」都會遇到）。電腦照舊 */
+  const near = PHONE.matches || TOUCH;
+  return kind === 'top' ? { center: c, tilt: 0, range: 900 * back1, heading: 0 } : { center: c, tilt: near ? 55 : 60, range: (near ? 385 : 430) * Math.min(1.25, back1), heading: d.facade ? (d.facade.deg + 180) % 360 : 0 };
 }
 const fly = (kind) => aim(camera(kind));
 /* 看尺寸：從正上方看這塊地，標面寬和深度；再按一次放回來。講的是現在選的那一棟 */
@@ -2391,7 +2494,9 @@ async function choose(i, note) {
   showing.sel = null;
   fillCard();
   if (map) { drawAll(); }
-  aim(camera('front'));
+  turned = null;
+  start1 = null;                                                                    /* 上次存的鏡頭是別的地址的：圖還沒建好就換地址，不能拿它當起點 */
+  aim(camera('front'), true);
   nav([]);
 }
 function addressButtons(box, note) {
@@ -2443,12 +2548,17 @@ let start1 = null;                                                              
 window.startMap = async () => {
   lib = await google.maps.importLibrary('maps3d');
   if (!(await ready1)) { return; }
-  map = new lib.Map3DElement({ ...(start1 || goal || camera('front')), mode: look(), colorScheme: 'LIGHT', gestureHandling: 'GREEDY' });
+  map = new lib.Map3DElement({ ...(goal || start1 || camera('front')), mode: look(), colorScheme: 'LIGHT', gestureHandling: 'GREEDY' });      /* 圖還沒建好就點了別的（goal）：照剛剛點的開；沒有才用上次存的鏡頭 */
   goal = null;
+  hop = false;
   if (resting) { map.style.display = 'none'; }                                       /* 還在載入就打開別頁了 */
   map.addEventListener('gmp-error', () => fail(USED_UP));
   map.addEventListener('gmp-steadychange', (e) => { window.steady = e.isSteady; if (e.isSteady) { opened(); if (!resting) { labels(); } } });
-  map.addEventListener('gmp-click', (ev) => { if (performance.now() - dotAt < 600) { return; } if (ev.position) { tapMap({ lat: ev.position.lat, lng: ev.position.lng }); } });
+  map.addEventListener('gmp-click', (ev) => {
+    if (ev.placeId && ev.preventDefault) { ev.preventDefault(); }                    /* 點到 Google 自己的店家圖示：它 12 月起會自己跳出一張地點卡，蓋住我們的牌子、還跟我們搶鏡頭。不要它的卡，照樣選那一棟 */
+    if (performance.now() - dotAt < 600 || calmed($('map'), downAt)) { return; }
+    if (ev.position) { tapMap({ lat: ev.position.lat, lng: ev.position.lng }); }
+  });
   $('map').prepend(map);
   $('map').addEventListener('pointermove', (e) => {
     const r = $('map').getBoundingClientRect();
@@ -2473,7 +2583,7 @@ function wire() {
     st.min = Number(e.target.value);
     words();
     window.clearTimeout(timer);
-    timer = window.setTimeout(drawShadow, 60);
+    timer = window.setTimeout(drawShadow, Math.min(450, Math.max(60, sunCost * 1.5)));      /* 快的裝置跟著手指畫；畫一格要零點幾秒的手機，等手停一下再畫，滑桿才不會黏住 */
   });
   const leave = (kind) => {                                                           /* 選了別棟就看那一棟，資料、街景都留著 */
     nav(stack.filter((e) => e.strip !== 'size'), { stay: true });
@@ -2591,6 +2701,11 @@ async function start() {
   const turn = ++startTurn;
   if (!window.DecompressionStream || !window.crypto || !crypto.subtle) { gate({ old: true }); return; }      /* 不是通行碼的問題，要講清楚 */
   let got;
+  if (code) {                                                                        /* 第一個地址的檔跟著一起抓（以前要等 meta 解開才開始），少等一趟 */
+    let first = 0;
+    try { first = (JSON.parse(sessionStorage.getItem('sample')) || {}).i || 0; } catch (e) { first = 0; }
+    if (Number.isInteger(first) && first >= 0 && first < 64) { warm(String(first)); }
+  }
   try { got = await load('meta'); } catch (e) {
     if (turn === startTurn) { gate(e); }
     return;
