@@ -65,6 +65,16 @@ gmp-map-3d { display: block; width: 100%; height: 100%; }
 #card.other .who b { padding-right: 40px; }
 #card .shut, #strip .shut { display: grid; place-content: center; width: 40px; height: 40px; font-size: 24px; line-height: 1; color: var(--ink-2); background: none; border: 0; border-radius: 6px; }
 #card .shut { position: absolute; right: 4px; top: 4px; }
+/* 圖左下角那一塊「土地尺寸」：點了房子（沒點就是你查的門牌），那塊地長怎樣、哪一邊臨路、面寬和深度直接畫出來。點一下→從正上方看這塊地。
+   景泰 12-28：「點某個大樓 還是一樣沒有顯示出來土地尺寸 很不直覺」——以前只有牌子和卡片上一行字，圖要另外按上面的「尺寸」。
+   放在這裡：不會讓卡片變高（小手機圖會剩不到一半）、不會讓牌子變大頂到圖的上緣；下面留給 Google 的標誌 */
+#lotpic { position: absolute; left: 8px; bottom: 34px; z-index: 2; display: grid; justify-items: center; padding: 1px 4px 2px; color: var(--ink); background: rgba(255, 255, 255, .96); border: 1.5px solid var(--plate); border-radius: 8px; box-shadow: 0 1px 6px rgba(0, 0, 0, .35); }
+#lotpic[hidden] { display: none; }
+@media (max-height: 500.98px) { #lotpic { display: none; } }                         /* 手機橫著拿：圖只有兩百點高，放了會蓋掉一半。照舊看牌子和卡片上的字，或按上面的「尺寸」 */
+#lotpic b, #lotpic small { font-size: 15px; line-height: 1.35; }                     /* 手機上的字一律 15 以上 */
+#lotpic small { font-weight: 700; color: var(--plate); }
+.mini-plan { display: block; margin: 0 auto; }
+.mini-plan text { font-family: inherit; font-weight: 700; }
 .acts { display: flex; gap: 8px; }
 .acts button { min-height: 44px; padding: 4px 14px; font-weight: 700; color: var(--plate); background: #fff; border: 1.5px solid var(--plate); border-radius: 6px; }
 .acts .main { flex: 1; color: #fff; background: var(--plate); }
@@ -361,6 +371,7 @@ button.deal > span { color: var(--plate); text-decoration: underline; }
     <p id="busy">Google 的 3D 圖載入中…</p>
     <div id="views" class="w-only" hidden><button type="button" id="v-front">從門面看</button><button type="button" id="v-top">正上方</button></div>
     <div id="notes"><p id="key" hidden></p><p id="when" hidden></p></div>
+    <button type="button" id="lotpic" hidden></button>
     <div id="tip" hidden></div>
   </div>
   <div id="foot">
@@ -1231,6 +1242,7 @@ const STRIPS = { shops: '店家', size: '尺寸', sun: '影子', flow: '人流' 
 function fillFoot() {
   const key = strip();
   $('strip').hidden = !key;
+  fillLotPic();
   if (key) {
     $('strip').dataset.key = key;
     const p1 = key === 'size' && picked();
@@ -2342,6 +2354,61 @@ function planPicture(s) {
   }
   return pic;
 }
+/* 圖左下角那一塊「土地尺寸」：現在看的那一棟（沒選就是你查的門牌）。下面打開別的（店家、影子、人流、尺寸）的時候收起來，圖還沒好也先不放 */
+function fillLotPic() {
+  const box = $('lotpic');
+  const s = map && cur() && !strip() ? siteOf(picked()) : null;
+  box.hidden = !s;
+  if (!s || box.shown === s) { return; }                                             /* 同一塊地不重畫 */
+  box.shown = s;
+  box.setAttribute('aria-label', `土地尺寸：${sizeText(s)}。點一下，從正上方看這塊地`);
+  box.replaceChildren(node('b', '', '土地尺寸'), miniPlan(s), node('small', '', '點一下放大看'));
+}
+/* 小尺寸圖（門面在下面）：地的樣子、哪幾邊臨路（紅色）、面寬和深度。字只寫在地的下面和右邊，不會壓到地 */
+function miniPlan(s) {
+  const l = laid(s);
+  const deep = deepOf(s);
+  const wideOf = (t, size) => [...t].reduce((sum, c) => sum + (c.charCodeAt(0) > 255 ? size : size * 0.57), 0);
+  const W = 132;
+  const F = 15;                                                                      /* 手機上的字一律 15 以上 */
+  const far = deep ? m1(deep.len) : '';
+  const right = deep ? Math.ceil(15 + Math.max(F, wideOf(far, F))) : 4;              /* 右邊：深度的線和字 */
+  const lines = l.face.length ? [[`${deep ? '面寬' : '臨路'} ${m1(s.w)} 公尺`, '#b3311a'], s.road && [s.road, '#56605b'], !deep && s.box && [`外框 ${m1(s.box[0])} × ${m1(s.box[1])}`, '#1c211f']].filter(Boolean)
+    : s.box ? [[`外框 ${m1(s.box[0])} × ${m1(s.box[1])}`, '#1c211f'], ['公尺', '#1c211f']] : [];
+  const foot = lines.length ? 3 + lines.length * 17 : 3;
+  const k = Math.min((W - 4 - right) / Math.max(1, l.x1 - l.x0), 44 / Math.max(1, l.y1 - l.y0));
+  const high = Math.max(deep ? 36 : 12, (l.y1 - l.y0) * k);                          /* 很扁的地也留一點高度，深度才寫得下 */
+  const H = Math.round(4 + high + foot);
+  const left = 4 + (W - 4 - right - (l.x1 - l.x0) * k) / 2;
+  const X = (x) => Math.round((left + (x - l.x0) * k) * 10) / 10;
+  const Y = (y) => Math.round((H - foot - (y - l.y0) * k) * 10) / 10;
+  const make = (tag, attrs, text) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [key, v] of Object.entries(attrs)) { e.setAttribute(key, v); } if (text) { e.textContent = text; } return e; };
+  const pic = make('svg', { class: 'mini-plan', width: W, height: H, viewBox: `0 0 ${W} ${H}`, 'aria-hidden': 'true' });
+  const line = (pts, color, width) => pic.append(make('polyline', { points: pts.map((q) => `${q[0]},${q[1]}`).join(' '), fill: 'none', stroke: color, 'stroke-width': width, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+  const word = (x, y, text, color, size) => {                                        /* 字不超出圖外；太長的（路名）壓窄一點 */
+    const w = Math.min(W - 4, wideOf(text, size));
+    const at1 = Math.min(W - 2 - w / 2, Math.max(2 + w / 2, x));
+    const attrs = { x: Math.round(at1 * 10) / 10, y, fill: color, 'font-size': size, 'text-anchor': 'middle' };
+    if (wideOf(text, size) > W - 4) { attrs.textLength = W - 4; attrs.lengthAdjust = 'spacingAndGlyphs'; }
+    pic.append(make('text', attrs, text));
+  };
+  for (const r of l.rings) { pic.append(make('polygon', { points: r.map((q) => `${X(q[0])},${Y(q[1])}`).join(' '), fill: '#fff7de', stroke: '#1c211f', 'stroke-width': 1.4, 'stroke-linejoin': 'round' })); }
+  for (const f of l.more) { f.face.forEach((e) => line(e.map((q) => [X(q[0]), Y(q[1])]), '#e8401c', 3)); }
+  l.face.forEach((e) => line(e.map((q) => [X(q[0]), Y(q[1])]), '#e8401c', 5));
+  if (deep) {                                                                        /* 深度：地的右邊一條兩頭有箭頭的線，字寫兩行 */
+    const x = Math.round((W - right + 7) * 10) / 10;
+    const [a, b] = [Y(0), Y(deep.len)];
+    line([[x, a], [x, b]], '#1c211f', 1.4);
+    for (const [y, d] of [[a, -1], [b, 1]]) { line([[x - 3, y + d * 4], [x, y], [x + 3, y + d * 4]], '#1c211f', 1.4); }
+    const mid = Math.max(17, Math.min(H - foot - 17, (a + b) / 2));
+    const cx = x + 4 + (right - 11) / 2;
+    word(cx, Math.round(mid - 2), '深', '#1c211f', F);
+    word(cx, Math.round(mid + 14), far, '#1c211f', F);
+  }
+  const mid = l.face.length ? X(outward(l, l.face).mid[0]) : W / 2;
+  lines.forEach(([text, color], i) => word(i ? W / 2 : mid, H - foot + 16 + i * 17, text, color, F));
+  return pic;
+}
 const faceOf = (s) => (Math.atan2(laid(s).v[0], laid(s).v[1]) * 180 / Math.PI + 360) % 360;      /* 從門面往裡看是哪個方向 */
 /* 轉手機、拉視窗：正在看尺寸的，牌子和鏡頭照新的大小重排 */
 let refit = 0;
@@ -2586,12 +2653,14 @@ window.startMap = async () => {
   if (!TOUCH) { $('map').addEventListener('pointerleave', hideHover); }
   drawAll();
   lamps();
+  fillLotPic();
   window.setTimeout(openedLater, 9000);
   window.ready = true;
 };
 /* 按鈕都接在這裡，只接一次 */
 function wire() {
   addressButtons($('addr'), null);
+  $('lotpic').addEventListener('click', showSize);
   const short = { equinox: '春秋分' };
   seg('days', cur().presets.map((p) => ({ key: p.key, label: short[p.key] || p.label, small: `${Number(p.date.slice(5, 7))}/${Number(p.date.slice(8))}` })), 'day', () => { sunNote = ''; words(); drawShadow(); });
   seg('bands', cur().bands.map((b) => ({ key: b.key, label: b.label.split('（')[0], small: (b.label.split('（')[1] || '').replace('）', '') })), 'band', () => { st.heat = true; drawHeat(); lamps(); });
