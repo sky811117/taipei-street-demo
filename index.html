@@ -318,7 +318,7 @@ button.deal > span { color: var(--plate); text-decoration: underline; }
      所以這兩行各只留一行，寫不完的用「…」（完整的尺寸牌子上有，其他的資料頁有）；「這一棟的基地共幾筆」牌子上有，卡片不寫 */
   #card .who .lot-n { display: none; }
   #card .who .dim.lot, #card .who .dim.lot ~ span { display: -webkit-inline-box; max-width: 100%; overflow: hidden; vertical-align: top; -webkit-box-orient: vertical; -webkit-line-clamp: 1; }
-  #card .who .dim.lot ~ span { margin-right: 0; }                                     /* 最後一行右邊不用留空，多寫得下一個字 */
+  #card .who .dim.lot ~ span { margin-right: .5em; }                                  /* 最後一行右邊少留一點，多寫得下一個字（不能是 0：字會快貼到右邊的按鈕） */
   #card .who .dim.lot i:not(.tall):not(.lot-n), #card .who .dim.lot ~ span i:not(.tall) { display: inline; }
   #card .acts { flex: none; }
   #card .acts .main { min-width: 150px; }
@@ -665,6 +665,7 @@ function cadTurn(saved) {
     if (st.cad || !cadDrop()) {                                                      /* 關掉時選著一筆地的：cadDrop 放掉它，畫面會整個重排，下面這些就不用做 */
       drawPick();
       fillLotPic();
+      reMiddle();
       const now = saved && start1 && cadOn() && !picked() ? camNow() : null;         /* saved＝照上次離開時的鏡頭打開的：鏡頭還停在存的那裡（等地籍檔的時候沒有自己動過），畫面才要跟離開時一樣大 */
       const kept = Boolean(now) && (now.tilt || 0) < 1 && Math.abs(eyeHigh(now) - start1.range) < Math.max(30, start1.range * 0.1);
       if (!st.plan) { aim(kept ? cadCamera(null, true) : rightView()); }               /* 打開：轉到正上方；關掉：回到平常的角度。正在看尺寸的不動 */
@@ -1051,6 +1052,7 @@ function render(how) {
   const turn = plan !== st.plan;
   st.plan = plan;
   fillFoot();                                                                       /* 下面那一塊先排好，圖的高度定了再算鏡頭 */
+  reMiddle();
   if (sel !== showing.sel || turn) {
     showing.sel = sel;
     if (middle.flash) { flash(''); }                                                /* 上一棟的「量不出尺寸」不要留到這一棟 */
@@ -2716,6 +2718,7 @@ function fitSize() {
 }
 let fitted = [window.innerWidth, window.innerHeight];
 window.addEventListener('resize', () => {
+  reMiddle();
   const now = [window.innerWidth, window.innerHeight];
   if (now[0] === fitted[0] && Math.abs(now[1] - fitted[1]) < 140) { return; }        /* 手機的網址列收起來、跑出來：不要把他移過的圖又拉回去 */
   fitted = now;
@@ -2873,6 +2876,8 @@ function sayMiddle() {
   const b = pic.getBoundingClientRect();
   if (a.left < b.right && a.right > b.left && a.bottom > b.top - 4) { box.style.marginTop = `${-Math.max(0, Math.min(a.bottom - b.top + 6, a.top - $('map').getBoundingClientRect().top - 4))}px`; }
 }
+/* 左下角那一塊出現、收起來、換內容，或圖的大小變了：圖中間有字的話，位置重算一次（剛打開的「載入中」那一句講的時候，左下角那一塊還沒放上去） */
+function reMiddle() { if (!$('busy').hidden) { sayMiddle(); } }
 function fail(text) { middle.fail = text; sayMiddle(); }
 function flash(text) {
   window.clearTimeout(flashOff);
@@ -2920,6 +2925,7 @@ window.startMap = async () => {
   drawAll();
   lamps();
   fillLotPic();
+  reMiddle();
   window.setTimeout(openedLater, 9000);
   window.ready = true;
 };
